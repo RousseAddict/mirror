@@ -19,9 +19,7 @@
 | Q13 | Notify the host on **every** connection, including unattended ones? Audit log retention? | Yes, notify every time; keep 500 entries. | D-13 |
 | Q14 | Should opening a saved host on the client require a passcode (in case the client device is lost)? | Optional setting, off by default. | client UX |
 | Q15 | Has the vendored OpenSSL 3.4.6 (podcold/vpnold) already passed the org security scan? | If not, scan it before Phase 1 relies on it. | org policy |
-| Q23 | On iOS 12 the **full** app is unsandboxed (D-22), so its saved hosts live in `/var/mobile/Library/MirrorClient`; the **client-only** app keeps them in its container. Switching flavours on iOS 12 loses saved hosts. OK? | Accept for v1 (rare switch); later the client-only flavour could read the shared path too. | D-22 |
 | Q24 | Offer a **`.deb`** too (app in `/Applications`, postinst loads the job → no restart on iOS 6, no entitlement tricks)? | Later, with the Cydia listing; IPAs stay primary (D-9). | D-9, D-21 |
-| Q25 | iOS 6 first setup needs **one restart** before the toggle works: launchd loads the job at boot, because nothing started from the app can (its children, `su` included, inherit the container sandbox: `launchctl load` silently fails, `bsexec 1` → `task_for_pid` failure, measured earlier the same day). Acceptable? | Yes for v1: one restart per *first* install only (app updates keep the loaded job; the marker shows it active). The `.deb` of Q24 would remove it. | D-21 |
 
 ## B. Technical unknowns → spikes
 
@@ -54,6 +52,8 @@
 
 | # | Question | Answer (2026-11-24) | Recorded in |
 |---|---|---|---|
+| Q23 | iOS 12: the full app (unsandboxed) and the client-only app keep saved hosts in different places | **Accepted** as is: "i dont see huge problem there it's expected the sandbox things". | D-22 |
+| Q25 | iOS 6 first setup needs one restart before the host toggle works | **Accepted** (same answer). | D-21 |
 | Q1 | Is a jailbroken host with a root background service OK? | "jailbroken is totally ok". Asked for a **kill switch** toggle that guarantees the background service is disabled when off. | D-1, D-2 accepted; D-15 |
 | Q2 | Host install format? | Prefer **one bundle**, or at least a client-only IPA and a client+host IPA. | D-9 revised: full IPA + client-only IPA |
 | Q3 | First devices? | Use the **4S** (`root@192.168.0.40`) and the **5s at 192.168.0.59** to validate. | D-10 accepted; DEV-0 |

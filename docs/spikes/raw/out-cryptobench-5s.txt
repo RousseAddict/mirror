@@ -1,0 +1,17 @@
+# cryptobench v1 — OpenSSL 3.4.6 9 Jun 2026
+## NET-1 AEAD (one core)
+  chacha20-poly1305    16384 B x 128: 2.0 MB in 18 ms = 113.0 MB/s
+  aes-128-gcm          16384 B x 128: 2.0 MB in 42 ms = 47.9 MB/s
+  aes-256-gcm          16384 B x 64: 1.0 MB in 24 ms = 41.3 MB/s
+  chacha20-poly1305    1024 B x 1024: 1.0 MB in 11 ms = 90.2 MB/s
+## keys
+  ed25519 keygen 2.1 ms, sign 1.0 ms, verify 0.5 ms (ok=1)
+  x25519 2x keygen 0.3 ms, derive 0.3 ms (ok=1)
+## NET-3 SRP-6a
+  srp-2048: verifier 2 ms | host B 3 ms + key 6 ms | client A+key 10 ms | keys match=1
+  srp-3072: verifier 4 ms | host B 7 ms + key 14 ms | client A+key 25 ms | keys match=1
+## NET-3 Argon2id (lanes=1, threads=1)
+  argon2id m=8 MiB t=3: 64 ms (ok=1)
+  argon2id m=16 MiB t=2: 105 ms (ok=1)
+  argon2id m=32 MiB t=2: 256 ms (ok=1)
+# done

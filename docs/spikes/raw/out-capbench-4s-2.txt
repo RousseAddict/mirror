@@ -1,0 +1,25 @@
+# capbench v1  640x960  out=/var/tmp/mirror-lab
+surface bytesPerRow=2560 frame=2457600 bytes
+first frame: render 12.64 ms, copy 13.77 ms, non-black 91.6%
+png full: 890917 bytes -> /var/tmp/mirror-lab/frame-full.png
+## phase burst: 30 frames, pace 0 ms, wall 781 ms, our CPU 455 ms (58% of one core)
+  render     avg   10.14 ms  min    9.27  max   13.55  (n=30)
+  lock+copy  avg    6.63 ms  min    4.41  max   10.87  (n=30)
+  tilediff   avg    9.24 ms  min    8.12  max   10.65  (n=30)
+  total      avg   26.02 ms  min   23.32  max   29.71  (n=30)
+  dirty tiles/frame (of 150): avg 1.2  min 0  max 4
+  => max capture rate ~38.4 fps (render+copy+diff, single thread)
+## phase paced100: 30 frames, pace 100 ms, wall 3034 ms, our CPU 450 ms (15% of one core)
+  render     avg   11.08 ms  min    9.01  max   13.04  (n=30)
+  lock+copy  avg    6.28 ms  min    4.54  max   12.24  (n=30)
+  tilediff   avg    9.09 ms  min    8.10  max   12.39  (n=30)
+  total      avg   26.47 ms  min   23.84  max   35.62  (n=30)
+  dirty tiles/frame (of 150): avg 1.7  min 0  max 4
+  => max capture rate ~37.8 fps (render+copy+diff, single thread)
+## encode (latest frame, non-black 91.6%)
+  jpeg q0.5 full frame: 120118 bytes, avg 42.2 ms (min 39.0)
+  jpeg q0.7 full frame: 192846 bytes, avg 48.5 ms (min 43.7)
+  zlib L1 full frame: rc=0 910228 bytes, 393.6 ms
+  zlib L1 per 64x64 tile: 150 tiles, 970741 bytes total, 443.0 ms total
+## half-size surface 320x480: render 7.60 ms, non-black 99.9%
+# done

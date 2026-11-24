@@ -1,0 +1,47 @@
+# Phase 0 spike results
+
+One file per spike or spike group: setup, raw output (in `raw/`), verdict and design
+consequences. The probes live in [`../../lab/`](../../lab/). `lab/run.sh build|push|run|fetch|clean`
+builds on SERV2 (armv7, min iOS 6) and runs on the lab device over SSH.
+Devices:
+- **iPhone 4S**, iOS 6.1.3, over Wi-Fi (default).
+- **iPhone 5s**, iOS 12.4.8 checkra1n, over USB: `DEV=5s DEV_SSH_PORT=44 lab/run.sh …`, which
+  starts `iproxy`. The lab dir is `/usr/local/mirror-lab` because iOS 12 forbids exec from
+  `/var/tmp`.
+
+| Spike | Device | Date | Result | File |
+|---|---|---|---|---|
+| **Phase 3 app (kill switch + client + host)** | 4S + 5s | 2026-11-24 | ✅ app ON/OFF verified on iOS 6 and 12; 4S reboot → job back idle; client both directions (iOS 6↔12). Found and fixed: container sandbox by path (→ permanent flag-gated job + boot marker), iOS 12 `no-sandbox` entitlement, UISwitch spurious `.valueChanged` (host turned itself off), arm64 SDK 6.0 legacy-UI mode, session-start Home press. 1 reboot (4S), 1 respring (5s) | [P3-app-host.md](P3-app-host.md) |
+| DEV-0 recon | 4S | 2026-11-24 | ✅ setuid OK in bundle; Flipswitch/libstatusbar/RocketBootstrap/SafeMode present; no Activator | [DEV-0-recon.md](DEV-0-recon.md) |
+| DEV-0 recon | 5s (USB) | 2026-11-24 | ✅ iOS 12.4.8 **checkra1n**; `nosuid` mounts; launchd 2; no Flipswitch/Activator; sibling IPAs installed | [IOS12-5s.md](IOS12-5s.md) |
+| CAP-1 symbols | 5s | 2026-11-24 | ✅ 61/69; no `GetDirtyFrameCount`, no MobileInstallation, no `UIGetScreenImage` | [IOS12-5s.md](IOS12-5s.md) |
+| CAP-2 capture | 5s | 2026-11-24 | ✅ **with `com.apple.QuartzCore.global-capture` only**; black without it; ~13 ms/frame | [IOS12-5s.md](IOS12-5s.md) |
+| NET-1/NET-3 | 5s (A7) | 2026-11-24 | ✅ ChaCha 113 MB/s vs AES-GCM 48 → ChaCha first everywhere; Argon2id 0.1 s | [IOS12-5s.md](IOS12-5s.md) |
+| PKG-2 setuid/exec | 5s | 2026-11-24 | ✅ setuid honoured in `/usr` and `containers/Bundle` despite `nosuid`; ❌ **no exec from `/var/tmp`** | [IOS12-5s.md](IOS12-5s.md) |
+| KS-1 launchd | 5s | 2026-11-24 | ✅ same behaviour as iOS 6 (PathState, remove/unload); job shell ignored SIGTERM | [IOS12-5s.md](IOS12-5s.md) |
+| **INP-1/2 HID-direct** | **4S** | 2026-11-24 | ✅ **Home, tap, swipe, in-app tap from a plain root CLI**: no tweak, no entitlement, no sender ID | [INP-1-2.md](INP-1-2.md) |
+| INP-1/2 HID-direct | 5s | 2026-11-24 | ❌ no effect: unsigned, HID entitlements, real sender IDs, client types 0–4, BKS routing all tried → iOS 12 needs a SpringBoard agent | [INP-1-2.md](INP-1-2.md) |
+| **INP-2b SpringBoard agent** | 5s | 2026-11-24 | ✅ **from inside SpringBoard: Home wakes a fully-off screen; a swipe opens the Today view** (real touchscreen sender `0x10000025c`). ❌ "press home to open" and `unlockUIFromSource:0` don't unlock. Agent fully removed afterwards | [INP-2b-ios12-agent.md](INP-2b-ios12-agent.md) |
+| **INP-8c unlock + INP-2d taps** | 5s | 2026-11-24 | ✅ **unlock (no passcode) by dismissing the cover sheet** (`SBCoverSheetPresentationManager`); taps on icons, in-app tabs and a system alert button; Home from apps. Two resprings, agent removed | [INP-2b-ios12-agent.md](INP-2b-ios12-agent.md) |
+| **Phase 2 host engine** | 4S host / 5s host | 2026-11-24 | ✅ 2a iOS 6 + 2b iOS 12 end to end over Wi-Fi (pair, view, tap, Home, wake+unlock, trusted reconnect, kill switch verified); fixed iOS 12 jetsam 7 MB limit + in-place re-sign kill | [P2-host.md](P2-host.md) |
+| **NET-2 + libmirror on device** | 4S + 5s | 2026-11-24 | ✅ test suite passes on iOS 6 armv7 and iOS 12 arm64; real Wi-Fi session 5s→4S: PIN pairing 1.1 s, trusted reconnect 35 ms, frames decoded correctly | [NET-2.md](NET-2.md) |
+| CAP-2b surface type | 4S | 2026-11-24 | ⚠️ iOS 6 capture needs a **global** IOSurface (private = black); iOS 12 works with private | [INP-1-2.md](INP-1-2.md) |
+| INP-8b wake from off | 4S | 2026-11-24 | ❓ inconclusive (earlier black frames were the private-surface bug) | [INP-1-2.md](INP-1-2.md) |
+| CAP-1 symbols | 4S | 2026-11-24 | ✅ 61/69. CARS, IOSurfaceAccelerator (inside IOSurface), IOMFB, GS*, IOHID*, VideoToolbox, MediaRemote, AXRuntime, SBS* present; no `GetDirtyFrameCount`, no BKSHID* | [CAP-1.md](CAP-1.md) |
+| CAP-2 capture | 4S | 2026-11-24 | ✅ real frames from a root CLI; ~26 ms/frame (38 fps ceiling); black when screen off | [CAP-2.md](CAP-2.md) |
+| CAP-4 diff (partial) | 4S | 2026-11-24 | ✅ 9 ms full 64×64 compare; idle lock screen 1–4/150 dirty tiles | [CAP-2.md](CAP-2.md) |
+| ENC-1 encode (partial) | 4S | 2026-11-24 | ✅ JPEG q0.5 full frame 42 ms/120 KB; zlib unusable on photo-like content | [CAP-2.md](CAP-2.md) |
+| INP-8 wake (partial) | 4S | 2026-11-24 | ✅ `SBSUndimScreen()` from root wakes the display | [CAP-2.md](CAP-2.md) |
+| KS-1 launchd | 4S | 2026-11-24 | ✅ PathState honoured; `/var/run` jobs; plist delete alone ≠ stop | [KS-1.md](KS-1.md) |
+| NET-1 AEAD | 4S | 2026-11-24 | ✅ ChaCha20-Poly1305 29 MB/s vs AES-GCM 7 MB/s → ChaCha first | [NET-1-NET-3.md](NET-1-NET-3.md) |
+| NET-3 SRP/Argon2 | 4S | 2026-11-24 | ✅ SRP-3072 < 0.1 s/side; Argon2id 16 MiB t=2 = 0.82 s | [NET-1-NET-3.md](NET-1-NET-3.md) |
+
+## Next
+- **5s, needs a go-ahead (passcode / agent work):** INP-8d (unlock with a passcode), INP-6 (text
+  entry).
+- **4S:** INP-8b (wake from a fully off screen; session start now wakes with `SBSUndimScreen`),
+  KS-4 (frozen daemon), KS-5 (delete the app while ON).
+- **Phase 4:** iPhone 5 / iOS 7 and iPad mini / iOS 8 need SSH (they'd also check the armv7
+  legacy-UI look, D-23).
+- **Lab tools added in Phase 3:** `lab/ipainst` (install an IPA through installd on iOS 8+,
+  needs AppSync) and `lab/agentdrv` (drive the iOS 12 agent while the host is off).

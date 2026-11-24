@@ -1,0 +1,109 @@
+# capprobe v1
+## frameworks
+loaded	/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
+loaded	/System/Library/Frameworks/QuartzCore.framework/QuartzCore
+loaded	/System/Library/PrivateFrameworks/IOSurface.framework/IOSurface
+absent	/System/Library/Frameworks/IOSurface.framework/IOSurface
+absent	/System/Library/PrivateFrameworks/IOSurfaceAccelerator.framework/IOSurfaceAccelerator
+loaded	/System/Library/PrivateFrameworks/IOMobileFramebuffer.framework/IOMobileFramebuffer
+loaded	/System/Library/Frameworks/IOKit.framework/IOKit
+loaded	/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit
+loaded	/System/Library/Frameworks/UIKit.framework/UIKit
+loaded	/System/Library/Frameworks/VideoToolbox.framework/VideoToolbox
+loaded	/System/Library/PrivateFrameworks/VideoToolbox.framework/VideoToolbox
+loaded	/System/Library/Frameworks/CoreMedia.framework/CoreMedia
+loaded	/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote
+loaded	/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices
+loaded	/System/Library/PrivateFrameworks/BackBoardServices.framework/BackBoardServices
+loaded	/System/Library/PrivateFrameworks/SpringBoardServices.framework/SpringBoardServices
+loaded	/System/Library/PrivateFrameworks/AXRuntime.framework/AXRuntime
+loaded	/System/Library/PrivateFrameworks/MobileInstallation.framework/MobileInstallation
+loaded	/System/Library/Frameworks/MobileCoreServices.framework/MobileCoreServices
+loaded	/System/Library/Frameworks/ImageIO.framework/ImageIO
+loaded	/System/Library/Frameworks/AVFoundation.framework/AVFoundation
+loaded	/System/Library/Frameworks/MediaPlayer.framework/MediaPlayer
+loaded	/System/Library/PrivateFrameworks/Celestial.framework/Celestial
+loaded	/usr/lib/libz.dylib
+## symbols
+capture	FOUND	CARenderServerRenderDisplay	QuartzCore
+capture	missing	CARenderServerRenderDisplayExcludeList	-
+capture	missing	CARenderServerCaptureDisplay	-
+capture	missing	CARenderServerGetDirtyFrameCount	-
+capture	FOUND	CARenderServerGetFrameCounter	QuartzCore
+capture	FOUND	CARenderServerGetServerPort	QuartzCore
+capture	FOUND	CARenderServerRenderLayer	QuartzCore
+capture	FOUND	IOSurfaceCreate	IOSurface
+capture	FOUND	IOSurfaceLookup	IOSurface
+capture	FOUND	IOSurfaceGetID	IOSurface
+capture	FOUND	IOSurfaceLock	IOSurface
+capture	FOUND	IOSurfaceGetBaseAddress	IOSurface
+capture	FOUND	IOSurfaceGetBytesPerRow	IOSurface
+capture	FOUND	IOSurfaceGetSeed	IOSurface
+capture	FOUND	IOSurfaceAlignProperty	IOSurface
+capture	FOUND	IOSurfaceAcceleratorCreate	IOSurface
+capture	FOUND	IOSurfaceAcceleratorTransferSurface	IOSurface
+capture	FOUND	IOSurfaceAcceleratorGetRunLoopSource	IOSurface
+capture	FOUND	IOMobileFramebufferGetMainDisplay	IOMobileFramebuffer
+capture	FOUND	IOMobileFramebufferOpen	IOMobileFramebuffer
+capture	FOUND	IOMobileFramebufferGetLayerDefaultSurface	IOMobileFramebuffer
+capture	FOUND	IOMobileFramebufferGetDisplaySize	IOMobileFramebuffer
+capture	FOUND	IOMobileFramebufferSwapSetLayer	IOMobileFramebuffer
+capture	FOUND	IOMobileFramebufferSwapBegin	IOMobileFramebuffer
+capture	FOUND	UIGetScreenImage	UIKit
+capture	FOUND	_UICreateScreenUIImage	UIKit
+codec  	FOUND	VTCompressionSessionCreate	VideoToolbox
+codec  	FOUND	VTCompressionSessionEncodeFrame	VideoToolbox
+codec  	FOUND	VTDecompressionSessionCreate	VideoToolbox
+codec  	FOUND	CVPixelBufferCreateWithIOSurface	CoreVideo
+codec  	FOUND	CGImageDestinationCreateWithData	ImageIO
+codec  	FOUND	compress2	libz.1.dylib
+input  	FOUND	GSSendEvent	GraphicsServices
+input  	FOUND	GSSendSystemEvent	GraphicsServices
+input  	FOUND	GSCopyPurpleNamedPort	GraphicsServices
+input  	FOUND	GSGetPurpleSystemEventPort	GraphicsServices
+input  	FOUND	GSGetPurpleApplicationPort	GraphicsServices
+input  	FOUND	GSEventCreateKeyEvent	GraphicsServices
+input  	FOUND	GSEventGetType	GraphicsServices
+input  	FOUND	IOHIDEventSystemCreate	IOKit
+input  	FOUND	IOHIDEventSystemOpen	IOKit
+input  	FOUND	IOHIDEventSystemClientCreate	IOKit
+input  	FOUND	IOHIDEventSystemClientDispatchEvent	IOKit
+input  	FOUND	IOHIDEventCreateDigitizerEvent	IOKit
+input  	FOUND	IOHIDEventCreateDigitizerFingerEvent	IOKit
+input  	FOUND	IOHIDEventCreateKeyboardEvent	IOKit
+input  	FOUND	IOHIDEventAppendEvent	IOKit
+input  	FOUND	IOHIDEventSetSenderID	IOKit
+input  	missing	BKSHIDEventSendToProcess	-
+input  	missing	BKSHIDEventSendToFocusedProcess	-
+input  	missing	BKSHIDEventGetBaseAttributes	-
+input  	missing	BKSHIDEventSetDigitizerInfo	-
+system 	FOUND	SBSSpringBoardServerPort	SpringBoardServices
+system 	FOUND	SBSLaunchApplicationWithIdentifier	SpringBoardServices
+system 	FOUND	SBSCopyFrontmostApplicationDisplayIdentifier	SpringBoardServices
+system 	FOUND	SBSCopyApplicationDisplayIdentifiers	SpringBoardServices
+system 	FOUND	SBSCopyLocalizedApplicationNameForDisplayIdentifier	SpringBoardServices
+system 	FOUND	SBFrontmostApplicationDisplayIdentifier	SpringBoardServices
+system 	FOUND	MobileInstallationLookup	MobileInstallation
+system 	FOUND	MobileInstallationBrowse	MobileInstallation
+system 	FOUND	CFUserNotificationCreate	CoreFoundation
+system 	FOUND	CFUserNotificationDisplayAlert	CoreFoundation
+media  	FOUND	MRMediaRemoteSendCommand	MediaRemote
+media  	FOUND	MRMediaRemoteGetNowPlayingInfo	MediaRemote
+media  	FOUND	MRMediaRemoteRegisterForNowPlayingNotifications	MediaRemote
+media  	FOUND	MRMediaRemoteGetNowPlayingApplicationIsPlaying	MediaRemote
+ax     	FOUND	AXUIElementCreateSystemWide	AXRuntime
+ax     	missing	_AXUIElementCreateApplicationWithPresenterPid	-
+ax     	FOUND	AXUIElementCopyElementAtPosition	AXRuntime
+## classes
+FOUND	CAWindowServer
+FOUND	CAWindowServerDisplay
+FOUND	UIKeyboardImpl
+FOUND	LSApplicationWorkspace
+FOUND	LSApplicationProxy
+missing	AXElement
+missing	BKSHIDEventDigitizerAttributes
+missing	SBSApplicationShortcutService
+FOUND	MPMusicPlayerController
+FOUND	AVCaptureMetadataOutput
+FOUND	AVSampleBufferDisplayLayer
+## summary 61/69 symbols found

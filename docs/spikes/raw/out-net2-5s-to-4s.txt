@@ -1,0 +1,14 @@
+granted: host 738402014 "mirror-cli host" (mirror-cli synthetic) fp=7647-DE3D role=2 trusted=1 screen 640x960 (+1126 ms)
+frame 1: dirty 640x960 at 0,0 (+1316 ms)
+frame 2: dirty 128x192 at 0,384 (+1370 ms)
+frame 3: dirty 128x192 at 0,384 (+1424 ms)
+frame 10: dirty 128x192 at 64,384 (+2105 ms)
+closed: connection lost
+frames: 15
+--- trusted reconnect
+granted: host 738402014 "mirror-cli host" (mirror-cli synthetic) fp=7647-DE3D role=2 trusted=1 screen 640x960 (+35 ms)
+frame 1: dirty 640x960 at 0,0 (+151 ms)
+frame 2: dirty 128x192 at 128,384 (+160 ms)
+frame 3: dirty 128x192 at 128,384 (+254 ms)
+closed: connection lost
+frames: 5

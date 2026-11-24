@@ -1,0 +1,24 @@
+  ok   keyframe 15 rects, 35456 bytes
+  ok   flat region lossless
+  ok   JPEG region close (mean abs err 0)
+  ok   unchanged frame → nothing sent
+  ok   one dirty pixel → one 64x64 tile
+loopback sessions
+  ok   host up id=567485850
+  ok   unknown client refused (unknown client: pair first)
+  ok   PIN with closed window refused (pairing window closed)
+  ok   wrong PIN refused (authentication failed)
+  ok   right PIN paired, trusted, 64x48
+  ok   frames received (3)
+  ok   touches delivered (2)
+  ok   host saved + pinned
+  ok   trusted reconnect, no secret
+  ok   PIN window closes after one pairing
+  ok   wrong password refused
+  ok   password rate-limited after a failure (too many attempts (retry in 2 s))
+  ok   changed host key refused
+  ok   revoke non-match
+  ok   revoke client
+  ok   revoked client refused
+
+all tests passed

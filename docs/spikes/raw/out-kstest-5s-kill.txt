@@ -1,0 +1,14 @@
+pid=[4986]
+kill TERM rc=0
+4986	0	rousseaddict.mirror.kstest
+kill -9 rc=0
+after kill -9 flag present:
+5001	-9	rousseaddict.mirror.kstest
+after kill -9 flag removed:
+-	-9	rousseaddict.mirror.kstest
+after flag recreated:
+5014	-9	rousseaddict.mirror.kstest
+0
+tus: killing_idle_process pid 4277 [nanobackupd] (vm-compressor-space-shortage 0) - memorystatus_available_pages: 52376
+127036.288 memorystatus: killing_idle_process pid 4278 [com.apple.MobileSoftwareUpdate.C] (vm-compressor-space-shortage 0) - memorystatus_available_pages: 52405
+Sandbox: container_inspect_for_proc(): no user state for pid: 4705.Sandbox: 1 duplicate report for jellyold deny(1) mach-lookup cy:com.saurik.substratedSandbox: bash(4757) System Policy: deny(1) process-exec* /private/var/tmp/mirror-lab/capprobeSandbox: hook..execve() killing capprobe-55554944957007e15d6135fdbf9b2eec770ab501[pid=4757, uid=0]: (err=1) process-exec denied while updating labelSandbox: hook..execve() killing capprobe-55554944957007e15d6135fdbf9b2eec770ab501[pid=4773, uid=0]: (err=1) process-exec denied while updating labelSandbox: hook..execve() killing capprobe-55554944957007e15d6135fdbf9b2eec770ab501[pid=4777, uid=0]: (err=1) process-exec denied while updating labelSandbox: hook..execve() killing capprobe[pid=4779, uid=0]: (err=1) process-exec denied while updating labelSandbox: hook..execve() killing capprobe[pid=4784, uid=0]: (err=1) process-exec denied while updating labelSandbox: 4 duplicate reports for bash deny(1) process-exec* /private/var/tmp/mirror-lab/capprobeSandbox: bash(4794) System Policy: deny(1) process-exec* /private/var/tmp/mirror-lab/wakeSandbox: hook..execve() killing wake-555549442c059079f65a3c8eb848f241c787097a[pid=4794, uid=0]: (err=1) process-exec denied while updating labelSandbox: bash(4798) System Policy: deny(1) process-exec* /private/var/tmp/mirror-lab/lstestSandbox: hook..execve() killing ls[pid=4798, uid=0]: (err=1) process-exec denied while updating labelSecurity: Process capbench (4820) creating global IOSurfaces accessible to any other process

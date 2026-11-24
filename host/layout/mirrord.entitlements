@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- mirrord: only what was measured as necessary. iOS 12 capture is black without
+     global-capture (docs/spikes/IOS12-5s.md); secure-capture is for secure layers (CAP-5).
+     iOS 6 ignores entitlements. No HID entitlements: iOS 12 input goes through the agent. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.QuartzCore.global-capture</key><true/>
+	<key>com.apple.QuartzCore.secure-capture</key><true/>
+</dict>
+</plist>

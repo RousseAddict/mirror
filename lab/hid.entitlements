@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Private HID client entitlements from research/02 §6.3 (TrollVNC/ZXTouch era), plus the capture
+     one. Signed onto hidtest with `ldid -S` on the device ONLY if the unsigned run has no effect. -->
+<plist version="1.0">
+<dict>
+	<key>platform-application</key><true/>
+	<key>com.apple.private.security.no-sandbox</key><true/>
+	<key>com.apple.private.hid.client.admin</key><true/>
+	<key>com.apple.private.hid.client.event-dispatch</key><true/>
+	<key>com.apple.private.hid.client.event-filter</key><true/>
+	<key>com.apple.private.hid.client.event-monitor</key><true/>
+	<key>com.apple.private.hid.client.service-protected</key><true/>
+	<key>com.apple.private.hid.manager.client</key><true/>
+	<key>com.apple.backboard.client</key><true/>
+	<key>com.apple.QuartzCore.global-capture</key><true/>
+</dict>
+</plist>

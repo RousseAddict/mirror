@@ -1,0 +1,301 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 55;
+	objects = {
+/* Begin PBXBuildFile section */
+		A3A5B99AA6D0E6A0639220D0 /* Alert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EAF049A08F1685103625EBA /* Alert.swift */; };
+		34E5399898368E6C1666A1AF /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F72DD3E98BEAB6BADE3C1CFA /* AppDelegate.swift */; };
+		986354117AB6C07FC414ACCA /* HostEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B46657386DCEC66DCAD1D73E /* HostEngine.swift */; };
+		C357C44523C714680FF295E1 /* HostVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89AEFF13A4D4ACB2A043C14F /* HostVC.swift */; };
+		08319EFAB2092CFF195C429E /* HostsVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6A97618DD102B15A1BE06FE /* HostsVC.swift */; };
+		13D8CD0C038652A0F401091B /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0C8ABB0DB1A312814E8E1A /* Session.swift */; };
+		7470418288A0FAE58DEBEAB4 /* ViewerVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF71C4031266590734704BF8 /* ViewerVC.swift */; };
+		8D6998772DCF163109580ACC /* appbridge.c in Sources */ = {isa = PBXBuildFile; fileRef = 029E259A59D493CA8D03948D /* appbridge.c */; };
+		95BFCABF3ED73146E07C1D56 /* Default-568h@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 10D3C97D37CA3AAF2DA7A5AC /* Default-568h@2x.png */; };
+		101BDAC65645B9BCFFD3694E /* Default.png in Resources */ = {isa = PBXBuildFile; fileRef = E5D9DF5B000A9E873DE7D781 /* Default.png */; };
+		19EBDE9CE50896C9B40CC5BA /* Default@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = C3B824D7DD7B6A5F5E39137B /* Default@2x.png */; };
+		53F57ACE66ECE26F9FCB2BE5 /* Icon-60@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = AE6567D04747410B52031554 /* Icon-60@2x.png */; };
+		02F5BD6B4476C0ED131FE289 /* Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = CD0F06E9281BF0B689901DA2 /* Icon.png */; };
+		0E6216E518A6F2019F323CFE /* Icon@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 9481D45C17E5B0EC15702933 /* Icon@2x.png */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F5BF48AA40CAD7891EB709FC /* mirror.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = mirror.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3EAF049A08F1685103625EBA /* Alert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Alert.swift"; sourceTree = "<group>"; };
+		F72DD3E98BEAB6BADE3C1CFA /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppDelegate.swift"; sourceTree = "<group>"; };
+		10D3C97D37CA3AAF2DA7A5AC /* Default-568h@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Default-568h@2x.png"; sourceTree = "<group>"; };
+		E5D9DF5B000A9E873DE7D781 /* Default.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Default.png"; sourceTree = "<group>"; };
+		C3B824D7DD7B6A5F5E39137B /* Default@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Default@2x.png"; sourceTree = "<group>"; };
+		B46657386DCEC66DCAD1D73E /* HostEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HostEngine.swift"; sourceTree = "<group>"; };
+		89AEFF13A4D4ACB2A043C14F /* HostVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HostVC.swift"; sourceTree = "<group>"; };
+		D6A97618DD102B15A1BE06FE /* HostsVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HostsVC.swift"; sourceTree = "<group>"; };
+		AE6567D04747410B52031554 /* Icon-60@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-60@2x.png"; sourceTree = "<group>"; };
+		CD0F06E9281BF0B689901DA2 /* Icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon.png"; sourceTree = "<group>"; };
+		9481D45C17E5B0EC15702933 /* Icon@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon@2x.png"; sourceTree = "<group>"; };
+		4B0C8ABB0DB1A312814E8E1A /* Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Session.swift"; sourceTree = "<group>"; };
+		AF71C4031266590734704BF8 /* ViewerVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ViewerVC.swift"; sourceTree = "<group>"; };
+		029E259A59D493CA8D03948D /* appbridge.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "appbridge.c"; sourceTree = "<group>"; };
+		E2B842BFA82EC6A4582DDBF8 /* appbridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "appbridge.h"; sourceTree = "<group>"; };
+		54F367E674A8FCBC72352CD2 /* mirror-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "mirror-Bridging-Header.h"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		188DDD0BCF9FD45BE5533D83 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4EAE695AD1F489F78EA3E1C6 = {
+			isa = PBXGroup;
+			children = (
+				BDE59A5E910FDD8E264E7F42 /* mirror */,
+				1D5F545FBA1B7116946BB4C6 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1D5F545FBA1B7116946BB4C6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F5BF48AA40CAD7891EB709FC /* mirror.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BDE59A5E910FDD8E264E7F42 /* mirror */ = {
+			isa = PBXGroup;
+			children = (
+				3EAF049A08F1685103625EBA /* Alert.swift */,
+				F72DD3E98BEAB6BADE3C1CFA /* AppDelegate.swift */,
+				10D3C97D37CA3AAF2DA7A5AC /* Default-568h@2x.png */,
+				E5D9DF5B000A9E873DE7D781 /* Default.png */,
+				C3B824D7DD7B6A5F5E39137B /* Default@2x.png */,
+				B46657386DCEC66DCAD1D73E /* HostEngine.swift */,
+				89AEFF13A4D4ACB2A043C14F /* HostVC.swift */,
+				D6A97618DD102B15A1BE06FE /* HostsVC.swift */,
+				AE6567D04747410B52031554 /* Icon-60@2x.png */,
+				CD0F06E9281BF0B689901DA2 /* Icon.png */,
+				9481D45C17E5B0EC15702933 /* Icon@2x.png */,
+				4B0C8ABB0DB1A312814E8E1A /* Session.swift */,
+				AF71C4031266590734704BF8 /* ViewerVC.swift */,
+				029E259A59D493CA8D03948D /* appbridge.c */,
+				E2B842BFA82EC6A4582DDBF8 /* appbridge.h */,
+				54F367E674A8FCBC72352CD2 /* mirror-Bridging-Header.h */,
+			);
+			path = mirror;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42AEFBAE01D2DFD981F7DA7D /* mirror */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CAE61E3E2E1D2C3C20C63DD1;
+			buildPhases = (
+				70AFFA3CC10687CEED98F05A /* Sources */,
+				188DDD0BCF9FD45BE5533D83 /* Frameworks */,
+				9F82B2C6D1A44F78A245A615 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = mirror;
+			productName = mirror;
+			productReference = F5BF48AA40CAD7891EB709FC /* mirror.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1320;
+				LastUpgradeCheck = 1320;
+			};
+			buildConfigurationList = F1BD16AC042ADC70C47A3592;
+			compatibilityVersion = "Xcode 13.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4EAE695AD1F489F78EA3E1C6;
+			productRefGroup = 1D5F545FBA1B7116946BB4C6 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				42AEFBAE01D2DFD981F7DA7D /* mirror */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		9F82B2C6D1A44F78A245A615 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				95BFCABF3ED73146E07C1D56 /* Default-568h@2x.png in Resources */,
+				101BDAC65645B9BCFFD3694E /* Default.png in Resources */,
+				19EBDE9CE50896C9B40CC5BA /* Default@2x.png in Resources */,
+				53F57ACE66ECE26F9FCB2BE5 /* Icon-60@2x.png in Resources */,
+				02F5BD6B4476C0ED131FE289 /* Icon.png in Resources */,
+				0E6216E518A6F2019F323CFE /* Icon@2x.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		70AFFA3CC10687CEED98F05A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A3A5B99AA6D0E6A0639220D0 /* Alert.swift in Sources */,
+				34E5399898368E6C1666A1AF /* AppDelegate.swift in Sources */,
+				986354117AB6C07FC414ACCA /* HostEngine.swift in Sources */,
+				C357C44523C714680FF295E1 /* HostVC.swift in Sources */,
+				08319EFAB2092CFF195C429E /* HostsVC.swift in Sources */,
+				13D8CD0C038652A0F401091B /* Session.swift in Sources */,
+				7470418288A0FAE58DEBEAB4 /* ViewerVC.swift in Sources */,
+				8D6998772DCF163109580ACC /* appbridge.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		495712BBF92850A215EF2864 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_BITCODE = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				IPHONEOS_DEPLOYMENT_TARGET = 7.0;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		B8B06D246056B1B6740E0BFE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_BITCODE = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				IPHONEOS_DEPLOYMENT_TARGET = 7.0;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		76402CAFAAD5FC89AD64F2D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = mirror;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../core/include",
+					"$(SRCROOT)/../ThirdParty/openssl/include",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../build/ios",
+					"$(SRCROOT)/../ThirdParty/openssl/lib",
+				);
+				OTHER_LDFLAGS = "-lmirror -lssl -lcrypto -lz -framework ImageIO -framework CoreGraphics";
+				"OTHER_LDFLAGS[arch=armv7]" = "-lmirror -lssl -lcrypto -lz -framework ImageIO -framework CoreGraphics -latomicshim";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = rousseaddict.mirror;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "mirror/mirror-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		1E5F342BB568734573C2AEDC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = mirror;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../core/include",
+					"$(SRCROOT)/../ThirdParty/openssl/include",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(SRCROOT)/../build/ios",
+					"$(SRCROOT)/../ThirdParty/openssl/lib",
+				);
+				OTHER_LDFLAGS = "-lmirror -lssl -lcrypto -lz -framework ImageIO -framework CoreGraphics";
+				"OTHER_LDFLAGS[arch=armv7]" = "-lmirror -lssl -lcrypto -lz -framework ImageIO -framework CoreGraphics -latomicshim";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = rousseaddict.mirror;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "mirror/mirror-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F1BD16AC042ADC70C47A3592 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				495712BBF92850A215EF2864 /* Debug */,
+				B8B06D246056B1B6740E0BFE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CAE61E3E2E1D2C3C20C63DD1 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				76402CAFAAD5FC89AD64F2D8 /* Debug */,
+				1E5F342BB568734573C2AEDC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

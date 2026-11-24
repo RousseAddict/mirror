@@ -1,0 +1,41 @@
+--- env
+boottime: { sec = 1790273272, usec = 318998 } Thu Sep 24 14:07:52 2026
+now: Tue Nov 24 14:35:03 EST 2026
+--- /var/run contents (mtimes vs boot time: is it cleared at boot?)
+total 12
+drwxrwxr-x 13 root daemon  416 Nov 24 14:35 .
+drwxr-xr-x 41 root wheel  1312 Aug 26 22:06 ..
+-rw-r--r--  1 root daemon   16 Sep 24 14:12 fudinit
+drwxr-xr-x  3 root daemon   96 Sep 24 14:10 lockdown
+srwxrwxrwx  1 root daemon    0 Sep 24 14:10 lockdown.sock
+-rw-------  1 root daemon    0 Sep 24 14:11 lockdown_first_run
+srw-rw-rw-  1 root daemon    0 Sep 24 14:10 mDNSResponder
+drwxr-xr-x  2 root daemon   64 Nov 24 14:35 mirror-lab
+srwxrwxrwx  1 root daemon    0 Sep 24 14:10 printd
+srw-rw-rw-  1 root daemon    0 Sep 24 14:10 syslog
+-rw-r--r--  1 root daemon    3 Sep 24 14:10 syslog.pid
+-rw-r--r--  1 root daemon 1256 Sep 24 14:10 utmpx
+srw-------  1 root daemon    0 Sep 24 14:10 vpncontrol.sock
+--- 1. flag present, load
+4916	0	rousseaddict.mirror.kstest
+ 4916   ??  Ss     0:00.03 /bin/sh -c while :; do /bin/sleep 5; done # mirror-kstest
+--- 2. kill pid 4916 with flag present -> expect restart
+4916	0	rousseaddict.mirror.kstest
+--- 3. remove flag, kill pid 4916 -> expect NO restart (PathState false)
+4916	0	rousseaddict.mirror.kstest
+ 4916   ??  Ss     0:00.07 /bin/sh -c while :; do /bin/sleep 5; done # mirror-kstest
+--- 4. recreate flag -> expect start (PathState true)
+4916	0	rousseaddict.mirror.kstest
+--- 5. delete plist while loaded -> is the job still loaded?
+4916	0	rousseaddict.mirror.kstest
+--- 6. launchctl remove by label
+(no job)
+(no process)
+--- 7. load again, then 'launchctl unload <plist>'
+4962	0	rousseaddict.mirror.kstest
+(no job)
+(no process)
+--- cleanup
+0
+/var/run/mirror-lab removed
+--- done

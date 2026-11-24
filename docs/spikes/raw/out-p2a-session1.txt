@@ -1,0 +1,16 @@
+granted: host 359915685 "miniPhone" (iPhone4,1 iOS 6.1.3) fp=4649-B9F7 role=2 trusted=1 screen 640x960 (+691 ms)
+frame 1: dirty 640x960 at 0,0 (+967 ms)
+sent wake+home intent
+frame 2: dirty 640x960 at 0,0 (+1609 ms)
+frame 3: dirty 256x64 at 192,832 (+1732 ms)
+sent tap 0.635,0.333
+frame 10: dirty 640x640 at 0,0 (+5982 ms)
+closed: connection lost
+frames: 12
+granted: host 359915685 "miniPhone" (iPhone4,1 iOS 6.1.3) fp=4649-B9F7 role=2 trusted=1 screen 640x960 (+539 ms)
+frame 1: dirty 640x960 at 0,0 (+903 ms)
+sent home
+frame 2: dirty 640x960 at 0,0 (+2627 ms)
+frame 3: dirty 640x960 at 0,0 (+2783 ms)
+closed: connection lost
+frames: 5

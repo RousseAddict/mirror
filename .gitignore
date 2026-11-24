@@ -1,0 +1,9 @@
+lab/.env
+lab/bin/
+lab/out/
+build/
+*.o
+*.dSYM/
+.DS_Store
+core/build/
+tools/build/

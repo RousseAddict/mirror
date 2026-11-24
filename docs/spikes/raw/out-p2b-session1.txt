@@ -1,0 +1,17 @@
+granted: host 776329991 "iPhone (2)" (iPhone6,1 iOS 12.4.8) fp=B1B9-B307 role=2 trusted=1 screen 640x1136 (+381 ms)
+closed: connection lost
+frames: 0
+granted: host 776329991 "iPhone (2)" (iPhone6,1 iOS 12.4.8) fp=B1B9-B307 role=2 trusted=1 screen 640x1136 (+446 ms)
+frame 1: dirty 640x1136 at 0,0 (+1066 ms)
+sent wake+home intent
+frame 2: dirty 640x1136 at 0,0 (+1656 ms)
+frame 3: dirty 640x1136 at 0,0 (+2466 ms)
+closed: connection lost
+frames: 8
+granted: host 776329991 "iPhone (2)" (iPhone6,1 iOS 12.4.8) fp=B1B9-B307 role=2 trusted=1 screen 640x1136 (+436 ms)
+sent tap 0.390,0.245
+frame 1: dirty 640x1136 at 0,0 (+1475 ms)
+frame 2: dirty 128x128 at 192,256 (+2201 ms)
+frame 3: dirty 128x128 at 192,256 (+2925 ms)
+closed: connection lost
+frames: 6

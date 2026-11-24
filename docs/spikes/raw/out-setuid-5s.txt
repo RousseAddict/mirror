@@ -1,0 +1,11 @@
+id binary: /usr/bin/id
+-rwsr-xr-x 1 root wheel 110688 Nov 24 14:34 /usr/local/mirror-lab/idtest
+[A] system volume /usr/local, run as mobile:
+uid=501(mobile) gid=501(mobile) euid=0(root) groups=501(mobile),250(_analyticsusers),299(systemusers)
+[B] /private/var/containers/Bundle, run as root (exec allowed?):
+uid=0(root) gid=0(wheel) groups=0(wheel),1(daemon),2(kmem),3(sys),4(tty),5(operator),8(procview),9(procmod),20(staff),29(certusers),80(admin)
+[C] /private/var/containers/Bundle, run as mobile (setuid honoured?):
+uid=501(mobile) gid=501(mobile) euid=0(root) groups=501(mobile),250(_analyticsusers),299(systemusers)
+[D] reference: /bin/su setuid bit:
+-rwsr-xr-x 1 root wheel 94432 Aug 19  2019 /bin/su
+cleaned

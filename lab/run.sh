@@ -32,7 +32,7 @@ else
 fi
 TARGET=root@$DEV_IP
 RDIR=Documents/ios6-app/mirror/lab
-PROBES=(capprobe capbench wake cryptobench hidtest shot agentdrv front)
+PROBES=(capprobe capbench wake cryptobench hidtest shot agentdrv front lockstate)
 
 serv() { sshpass -p "$SERV_PASS" ssh "${OPTS[@]}" "$SERV" "$@"; }
 dev()  { sshpass -p "$DEV_PASS" ssh "${OPTS[@]}" -p "$DEV_PORT" "$TARGET" "$@"; }
@@ -78,7 +78,8 @@ MACSDK=$(xcrun -sdk macosx --show-sdk-path)
 rm -rf compat && mkdir -p compat/sys compat/net
 for h in libproc.h sys/proc_info.h sys/kern_control.h net/route.h; do cp "$MACSDK/usr/include/$h" "compat/$h"; done
 build front -framework CoreFoundation -Icompat
-for b in capprobe capbench wake cryptobench hidtest shot agentdrv front; do echo "$b: $(lipo -info $b | sed 's/.*: //')"; done
+build lockstate -framework CoreFoundation
+for b in capprobe capbench wake cryptobench hidtest shot agentdrv front lockstate; do echo "$b: $(lipo -info $b | sed 's/.*: //')"; done
 REMOTE
   mkdir -p "$HERE/bin"
   for p in "${PROBES[@]}"; do

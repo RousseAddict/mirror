@@ -17,6 +17,7 @@
 #include "mirror/conn.h"
 #include <arpa/inet.h>
 #include <errno.h>
+#include <signal.h>
 #include <netinet/in.h>
 #include <notify.h>
 #include <pthread.h>
@@ -81,12 +82,15 @@ static void *accept_thread(void *a) {
             close(fd);
             continue;
         }
+        int sb = !strcmp(flag, "sb");
         pthread_mutex_lock(&g_mu);
-        for (int i = 0; i < g_nag; i++) if (g_ag[i].pid == pid) { drop_locked(i); break; }
+        // one entry per pid, and one SpringBoard: after a respring the dead one would otherwise
+        // keep matching "home screen" and swallow the text (seen on the 5s, 2026-11-25)
+        for (int i = g_nag - 1; i >= 0; i--) if (g_ag[i].pid == pid || (sb && g_ag[i].sb)) drop_locked(i);
         if (g_nag == MAX_AGENTS) drop_locked(0);
         g_ag[g_nag].fd = fd;
         g_ag[g_nag].pid = pid;
-        g_ag[g_nag].sb = !strcmp(flag, "sb");
+        g_ag[g_nag].sb = sb;
         g_nag++;
         pthread_mutex_unlock(&g_mu);
     }
@@ -113,9 +117,10 @@ void tx_text(const uint8_t *p, uint32_t n) {
     line[k++] = '\n';
     pthread_mutex_lock(&g_mu);
     int sent = 0;
-    for (int i = 0; i < g_nag && !sent; i++) {
+    for (int i = g_nag - 1; i >= 0 && !sent; i--) {   // newest first
         if (!(front > 0 ? g_ag[i].pid == front : front == 0 && g_ag[i].sb)) continue;
-        if (send(g_ag[i].fd, line, (size_t)k, 0) != k) { drop_locked(i); break; }
+        // a dead process's socket can still take one send: check the pid first, keep looking after a failure
+        if ((kill(g_ag[i].pid, 0) && errno == ESRCH) || send(g_ag[i].fd, line, (size_t)k, 0) != k) { drop_locked(i); continue; }
         sent = 1;
     }
     pthread_mutex_unlock(&g_mu);

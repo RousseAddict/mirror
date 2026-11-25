@@ -3,8 +3,10 @@
 //   mirror-cli host <datadir> [-p port] [-fps n] [-pin] [-password pw]
 //       synthetic 640x960 animated screen; -pin opens a pairing window and prints the PIN
 //   mirror-cli connect <datadir> <addr> [-p port] (-pin PIN | -password PW [-remember] | -trusted ID)
-//       [-frames n] [-png out.png] [-tap x,y]... [-text "utf8"]... [-home] [-wakehome] [-hold ms]
-//       (-text: \b = delete backward, \n = return)
+//       [-frames n] [-png out.png] [-stats] [-hold ms] then input actions, run in the given order
+//       ~1.5 s apart: -tap x,y  -drag x1,y1,x2,y2  -text "utf8" (\b = delete backward, \n = return)  -home  -lock
+//       -wake  -unlock (= -wakehome: wake + show home/keypad)  -wait ms  -gap ms (new spacing)
+//       -snap copy.png (copy of the screen so far, needs -png)
 //       pairs or reconnects, receives n frames (default 3), writes the screen as PNG, sends input
 //   mirror-cli hosts <datadir>       saved hosts
 #define OPENSSL_SUPPRESS_DEPRECATED 1
@@ -101,41 +103,69 @@ static int cmd_host(int argc, char **argv) {
 }
 
 // ---------------------------------------------------------------- client
+// Input actions run in command-line order, ~1.5 s apart (-gap changes that).
+enum { A_TAP, A_DRAG, A_TEXT, A_BTN, A_INTENT, A_WAIT, A_SNAP, A_GAP };
+typedef struct { int kind, n; double x, y, x2, y2; const char *s; } action;
 typedef struct {
     mclient *c;
     int want, got;
     const char *png;
-    double taps[16][2];
-    int ntaps, home, wakehome, hold_ms;
-    const char *texts[8];
-    int ntexts, stats;
+    action acts[48];
+    int nacts, hold_ms, stats;
     uint64_t t0;
 } cctx;
 
+static void copy_file(const char *from, const char *to) {
+    FILE *a = fopen(from, "rb"), *b = a ? fopen(to, "wb") : NULL;
+    char buf[65536];
+    size_t n;
+    if (a && b) while ((n = fread(buf, 1, sizeof buf, a)) > 0) fwrite(buf, 1, n, b);
+    if (a) fclose(a);
+    if (b) fclose(b);
+}
+
 static void *inputs(void *a) {
     cctx *x = a;
+    int gap = 1500;
     usleep(800 * 1000);
-    if (x->wakehome) { mclient_intent(x->c, M_INTENT_WAKE_HOME); printf("sent wake+home intent\n"); usleep(1500 * 1000); }
-    for (int i = 0; i < x->ntaps; i++) {
-        mclient_touch(x->c, M_PHASE_DOWN, x->taps[i][0], x->taps[i][1]);
-        usleep(60 * 1000);
-        mclient_touch(x->c, M_PHASE_UP, x->taps[i][0], x->taps[i][1]);
-        printf("sent tap %.3f,%.3f\n", x->taps[i][0], x->taps[i][1]);
-        usleep(1500 * 1000);
-    }
-    for (int i = 0; i < x->ntexts; i++) {
-        char b[M_TEXT_MAX];
-        size_t n = 0;
-        for (const char *p = x->texts[i]; *p && n < sizeof b; p++) {
-            if (p[0] == '\\' && p[1] == 'b') { b[n++] = 0x08; p++; }
-            else if (p[0] == '\\' && p[1] == 'n') { b[n++] = '\n'; p++; }
-            else b[n++] = *p;
+    for (int i = 0; i < x->nacts; i++) {
+        action *k = &x->acts[i];
+        switch (k->kind) {
+        case A_TAP:
+            mclient_touch(x->c, M_PHASE_DOWN, k->x, k->y);
+            usleep(60 * 1000);
+            mclient_touch(x->c, M_PHASE_UP, k->x, k->y);
+            printf("sent tap %.3f,%.3f\n", k->x, k->y);
+            break;
+        case A_DRAG:   // 300 ms, 18 moves
+            mclient_touch(x->c, M_PHASE_DOWN, k->x, k->y);
+            for (int j = 1; j <= 18; j++) {
+                usleep(16 * 1000);
+                mclient_touch(x->c, M_PHASE_MOVE, k->x + (k->x2 - k->x) * j / 18, k->y + (k->y2 - k->y) * j / 18);
+            }
+            mclient_touch(x->c, M_PHASE_UP, k->x2, k->y2);
+            printf("sent drag %.3f,%.3f -> %.3f,%.3f\n", k->x, k->y, k->x2, k->y2);
+            break;
+        case A_TEXT: {
+            char b[M_TEXT_MAX];
+            size_t n = 0;
+            for (const char *p = k->s; *p && n < sizeof b; p++) {
+                if (p[0] == '\\' && p[1] == 'b') { b[n++] = 0x08; p++; }
+                else if (p[0] == '\\' && p[1] == 'n') { b[n++] = '\n'; p++; }
+                else b[n++] = *p;
+            }
+            mclient_text(x->c, b, n);
+            printf("sent text (%zu bytes)\n", n);
+            break;
         }
-        mclient_text(x->c, b, n);
-        printf("sent text (%zu bytes)\n", n);
-        usleep(1200 * 1000);
+        case A_BTN: mclient_button(x->c, k->n); printf("sent button %d\n", k->n); break;
+        case A_INTENT: mclient_intent(x->c, k->n); printf("sent intent %d\n", k->n); break;
+        case A_WAIT: usleep((useconds_t)k->n * 1000); continue;
+        case A_GAP: gap = k->n; continue;
+        case A_SNAP: if (x->png) copy_file(x->png, k->s); printf("snap %s (frames %d)\n", k->s, x->got); continue;
+        }
+        usleep((useconds_t)gap * 1000);
     }
-    if (x->home) { mclient_button(x->c, M_BTN_HOME); printf("sent home\n"); usleep(1500 * 1000); }
     if (x->hold_ms && x->stats) {   // one line per second: rtt of the last ping, KB received
         uint64_t prev = 0;
         for (int ms = 0; ms < x->hold_ms; ms += 1000) {
@@ -162,7 +192,7 @@ static void on_frame(void *ctx, const uint8_t *fb, int w, int h, size_t st, int 
         printf("frame %d: dirty %dx%d at %d,%d (+%llu ms)\n", x->got, dw, dh, dx, dy, (unsigned long long)(mnow_ms() - x->t0));
         fflush(stdout);
     }
-    if (!x->ntaps && !x->ntexts && !x->home && !x->wakehome && !x->hold_ms && x->got >= x->want) mclient_disconnect(x->c);
+    if (!x->nacts && !x->hold_ms && x->got >= x->want) mclient_disconnect(x->c);
 }
 static void on_closed(void *ctx, const char *why) { printf("closed: %s\n", why); }
 
@@ -180,14 +210,26 @@ static int cmd_connect(int argc, char **argv) {
         else if (!strcmp(argv[i], "-trusted") && i + 1 < argc) { method = M_AUTH_TRUSTED; trusted = argv[++i]; }
         else if (!strcmp(argv[i], "-frames") && i + 1 < argc) x.want = atoi(argv[++i]);
         else if (!strcmp(argv[i], "-png") && i + 1 < argc) x.png = argv[++i];
-        else if (!strcmp(argv[i], "-tap") && i + 1 < argc && x.ntaps < 16) {
-            sscanf(argv[++i], "%lf,%lf", &x.taps[x.ntaps][0], &x.taps[x.ntaps][1]);
-            x.ntaps++;
-        } else if (!strcmp(argv[i], "-text") && i + 1 < argc && x.ntexts < 8) x.texts[x.ntexts++] = argv[++i];
         else if (!strcmp(argv[i], "-stats")) x.stats = 1;
-        else if (!strcmp(argv[i], "-home")) x.home = 1;
-        else if (!strcmp(argv[i], "-wakehome")) x.wakehome = 1;
         else if (!strcmp(argv[i], "-hold") && i + 1 < argc) x.hold_ms = atoi(argv[++i]);
+        else if (x.nacts >= 48) continue;
+        else if (!strcmp(argv[i], "-tap") && i + 1 < argc) {
+            action *k = &x.acts[x.nacts++];
+            k->kind = A_TAP;
+            sscanf(argv[++i], "%lf,%lf", &k->x, &k->y);
+        } else if (!strcmp(argv[i], "-drag") && i + 1 < argc) {
+            action *k = &x.acts[x.nacts++];
+            k->kind = A_DRAG;
+            sscanf(argv[++i], "%lf,%lf,%lf,%lf", &k->x, &k->y, &k->x2, &k->y2);
+        } else if (!strcmp(argv[i], "-text") && i + 1 < argc) x.acts[x.nacts++] = (action){.kind = A_TEXT, .s = argv[++i]};
+        else if (!strcmp(argv[i], "-home")) x.acts[x.nacts++] = (action){.kind = A_BTN, .n = M_BTN_HOME};
+        else if (!strcmp(argv[i], "-lock")) x.acts[x.nacts++] = (action){.kind = A_BTN, .n = M_BTN_LOCK};
+        else if (!strcmp(argv[i], "-wake")) x.acts[x.nacts++] = (action){.kind = A_INTENT, .n = M_INTENT_WAKE};
+        else if (!strcmp(argv[i], "-wakehome") || !strcmp(argv[i], "-unlock"))
+            x.acts[x.nacts++] = (action){.kind = A_INTENT, .n = M_INTENT_WAKE_HOME};
+        else if (!strcmp(argv[i], "-wait") && i + 1 < argc) x.acts[x.nacts++] = (action){.kind = A_WAIT, .n = atoi(argv[++i])};
+        else if (!strcmp(argv[i], "-gap") && i + 1 < argc) x.acts[x.nacts++] = (action){.kind = A_GAP, .n = atoi(argv[++i])};
+        else if (!strcmp(argv[i], "-snap") && i + 1 < argc) x.acts[x.nacts++] = (action){.kind = A_SNAP, .s = argv[++i]};
     }
     if (!method) { fprintf(stderr, "need -pin, -password or -trusted\n"); return 2; }
     char name[64];
@@ -212,7 +254,7 @@ static int cmd_connect(int argc, char **argv) {
     fflush(stdout);
     x.c = c;
     pthread_t t;
-    if (x.ntaps || x.ntexts || x.home || x.wakehome || x.hold_ms) pthread_create(&t, NULL, inputs, &x);
+    if (x.nacts || x.hold_ms) pthread_create(&t, NULL, inputs, &x);
     mclient_cb cb = {&x, on_frame, on_closed};
     mclient_run(c, &cb);
     printf("frames: %d\n", x.got);

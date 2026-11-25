@@ -105,7 +105,8 @@ Verified locally on 2026-11-24 in the vendored `libcrypto.a`/`libssl.a` (armv7 +
   `WAKE_AND_SHOW_HOME`, `UNLOCK_WITH_CODE`) that `mirrord` and the agent execute back to back,
   rather than one network round trip per step. Wake = `SBSUndimScreen` on iOS 6 (dimmed screen;
   fully-off still to verify) and the agent's Home press on iOS 12 (measured). On iOS 12,
-  `WAKE_AND_SHOW_HOME` = agent Home → agent dismisses the cover sheet (measured, no passcode).
+  `WAKE_AND_SHOW_HOME` = agent Home → agent dismisses the cover sheet (measured, no passcode); with a
+  passcode `mirrord` sends `k` instead: Home → keypad (D-30).
 - Runs **from the app bundle only**: iOS 12 denies exec from `/private/var/tmp` (D-18).
   Capture surfaces are private, not global, and it has a SIGTERM handler.
 - Backends are picked at runtime from `kCFCoreFoundationVersionNumber`, with each symbol
@@ -119,7 +120,7 @@ Verified locally on 2026-11-24 in the vendored `libcrypto.a`/`libssl.a` (armv7 +
 | **6.x** | ✅ **CARS from daemon, measured** (CAP-2: real frames from a root CLI, ~26 ms/frame; wake with `SBSUndimScreen()`); IOSurfaceAccelerator lives in IOSurface.framework for downscaling | ✅ **HID-direct from the daemon, measured** (INP-1-2): `IOHIDEventSystemClientDispatchEvent` drives Home, taps, swipes and in-app taps from a plain root process, no entitlements → **no agent on iOS 6** (D-19). Capture surface must be **global** on 6 | `insertText:` tweak (or HID keyboard events, untested) | INP-6, INP-8b |
 | **7.x / 8.x** | CARS from daemon (**verify not black**) → IOMFB `GetLayerDefaultSurface` + accelerator | **HID-direct from daemon** if entitled dispatch works → else agent in backboardd | HID page 7 / `insertText:` | CAP-2, INP-1/2 |
 | **9–10** (nice-to-have) | CARS from daemon → backboardd swap hook | HID-direct → agent | same | same |
-| **12.x** (lab 5s: **12.4.8 checkra1n**, rootful, semi-tethered) | ✅ **CARS from daemon, measured**: requires **`com.apple.QuartzCore.global-capture`** (black without it); ~13 ms/frame; `SBSUndimScreen` present; private (non-global) surfaces | ❌ HID-direct from a daemon (measured ineffective) → ✅ **SpringBoard agent, measured** (INP-2b): the same IOHID dispatch from inside SpringBoard wakes the screen (Home) and delivers swipes and taps (icons, in-app, system alerts), using the registry-read touchscreen sender `AppleMultitouchN1SPI`. **Unlock (no passcode) = dismiss the cover sheet** (`SBCoverSheetPresentationManager`), measured | `insertText:` in the same agent | INP-6, INP-8d, KS-2 |
+| **12.x** (lab 5s: **12.4.8 checkra1n**, rootful, semi-tethered) | ✅ **CARS from daemon, measured**: requires **`com.apple.QuartzCore.global-capture`** (black without it); ~13 ms/frame; `SBSUndimScreen` present; private (non-global) surfaces | ❌ HID-direct from a daemon (measured ineffective) → ✅ **SpringBoard agent, measured** (INP-2b): the same IOHID dispatch from inside SpringBoard wakes the screen (Home) and delivers swipes and taps (icons, in-app, system alerts), using the registry-read touchscreen sender `AppleMultitouchN1SPI`. **Unlock (no passcode) = dismiss the cover sheet** (`SBCoverSheetPresentationManager`), measured; **with a passcode never dismiss it** (SpringBoard aborts): Home → keypad, the user taps the code (D-30) | `insertText:` in the same agent | INP-6, INP-8d, KS-2 |
 
 Rule for agents (D-3): **C/ObjC only, no Swift runtime inside SpringBoard/backboardd, fail
 closed** (do nothing if `mirrord` is absent), smallest possible hook surface. A crash in

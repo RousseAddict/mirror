@@ -200,6 +200,8 @@ host-side intent.
 > Kill switch (incl. hung daemon, app deleted, app updated), client both directions, remote
 > typing (Unicode), zoom, stats line, auto-reconnect, password login, trusted list, revoke
 > (ends the live session), audit log, all exercised through the app UI on both phones.
+> **2026-11-25:** passcode unlock (INP-8d) and typing across apps (INP-6b) done on both phones
+> ([spikes/P3-passcode-typing.md](spikes/P3-passcode-typing.md)).
 > Open: iPhone 5 / iPad mini as clients (Phase 4, no SSH); a throttled-link backpressure test
 > (no link shaper on the phones); touch latency on an idle 4S radio (warm pings: ~88 ms median).
 
@@ -277,6 +279,15 @@ Client side: remote templates (media, d-pad, list, search, generic form) chosen 
 
 - **Zero-code interim:** put both devices on the same VPN (vpnold already gives iOS 6 a
   modern OpenVPN client) and use manual IP.
+  - What the code allows today (read 2026-11-25): the host listens on TCP 5959 on **every IPv4
+    interface**, a VPN tunnel included, and doesn't filter by source address (the peer IP is only
+    logged). The client resolves **IPv4 only**. So an IPv4 VPN in which the two phones can reach each
+    other works with "Connect by address" (PIN or host password each time).
+  - Bonjour and saved `.local` names don't cross a VPN: same gap as the last-IPv4 fallback item
+    in open-questions.md.
+  - Easiest first check: a VPN server on the home router, the client phone off-site, the host
+    on home Wi-Fi with no VPN of its own; connect to the host's LAN IP.
+  - Never port-forward 5959 to the internet: pairing from outside was postponed (Q5).
 - **Relay:** a tiny self-hosted rendezvous + relay. Hosts register `host_id → key` and both
   ends dial out; the relay splices TCP and only ever sees TLS ciphertext. Check host-ID
   hijack resistance (03/S9). Password logins from outside the LAN were **postponed** by the
@@ -327,5 +338,8 @@ non-jailbreak view-only host on iOS 12 via ReplayKit.
    **Dropped by the user (2026-11-24):** host "being controlled" indicator, trust-policy prompt
    (Q7), auto-off timer, and the OpenSSL check (Q15). Note: org policy still requires a security
    scan of third-party code before it ships, so Q15 comes back before any distribution.
-4. Small leftovers: a link-shaper backpressure test; INP-8d (passcode unlock) on the 5s if you
-   want to set a temporary passcode; INP-6b (text in apps whose views don't adopt UIKeyInput).
+4. Small leftovers: a link-shaper backpressure test. **Done 2026-11-25:** INP-8d (passcode unlock:
+   keypad + taps, after fixing a SpringBoard crash) and INP-6b (typing in Safari, web pages,
+   Settings, Spotlight on both phones), spikes/P3-passcode-typing.md, D-30. New from it: saved
+   hosts by `.local` name fail while the host's radio dozes (fallback to the last IP, open
+   question); iOS 6 web pages that submit on an Enter key event.

@@ -21,7 +21,7 @@
 | Q15 | Has the vendored OpenSSL 3.4.6 (podcold/vpnold) already passed the org security scan? | If not, scan it before Phase 1 relies on it. | org policy |
 | Q27 | May the SpringBoard agent carry **narrow hooks** (BBServer publish for notifications, IMDaemon capabilities for sending iMessage)? That relaxes D-3's "no hooks". | Yes, narrow and fail-closed; needed for the notification mirror (the only generic route to Messenger/Onegram on the 4S). | research/05 §8 |
 | Q28 | Should **message and notification content** leave the host by default, or only per host opt-in? (2FA codes, private chats) | Per host opt-in, off by default. | research/05 §8 |
-| Q29 | Does either host phone have an **active SIM**? Is the goal **cellular** calls or specifically **Messenger** calls? | Decides whether call control (research/06 §2) is worth building. | research/06 §6 |
+| Q29 | Does either host phone have an **active SIM**? Is the goal **cellular** calls or specifically **Messenger** calls? | Decides whether call control (research/06 §2) is worth building. **Seen 2026-11-25: the 5s has no SIM** (Settings → Cellular). The 4S is still to answer. | research/06 §6 |
 | Q30 | OK to update the 5s to **iOS 12.5.8** later? It keeps iMessage/FaceTime working after ~Jan 2027 but removes the jailbreak until checkra1n runs again. Until you say yes, the "never install" rule stands. | Decide before Jan 2027. | research/06 §1 |
 | Q24 | Offer a **`.deb`** too (app in `/Applications`, postinst loads the job → no restart on iOS 6, no entitlement tricks)? | Later, with the Cydia listing; IPAs stay primary (D-9). | D-9, D-21 |
 
@@ -36,7 +36,8 @@
 | ~~iOS 6: backboardd feed vs GSEvent?~~ **Moot:** plain IOHID dispatch from the daemon works on 6, so no backboardd agent is needed. Alerts and keyboard taps are still to try | iOS 6 input design | INP-2c |
 | ~~Can a minimal SpringBoard agent inject input on iOS 12?~~ **Answered (INP-2b):** yes, the Home press wakes the screen and swipes are delivered | iOS 12 input backend | INP-2b ✅ |
 | ~~How do we unlock (no passcode) on iOS 12 remotely?~~ **Answered (INP-8c):** the agent dismisses the cover sheet (`-[SBCoverSheetPresentationManager setCoverSheetPresented:NO animated:YES withCompletion:nil]`) → `isUILocked` = NO, home screen shown | Session start on iOS 12 | INP-8c ✅ |
-| With a passcode: does cover sheet → keypad taps unlock cleanly? | Session start on passcode devices | INP-8d |
+| ~~With a passcode: does cover sheet → keypad taps unlock cleanly?~~ **Answered (2026-11-25):** dismissing the cover sheet **crashes SpringBoard** on a passcode device; a Home press shows the keypad and 4 keypad taps unlock (D-30) | Session start on passcode devices | INP-8d ✅ |
+| Saved hosts are kept by Bonjour name (`iPhone-2.local.`) and resolved IPv4-only: a locked, idle 5s answered neither ARP nor mDNS, so the 4S app got "cannot reach host". Keep the last IPv4 and fall back to it? Retry longer while the radio wakes? | Reconnecting to a sleeping host; also any VPN use (`.local` doesn't cross it, plan.md Phase 6) | spikes/P3-passcode-typing.md §8 |
 | ~~Does `SBSUndimScreen` wake a **fully off** iOS 6 screen?~~ **Answered (P3-text):** yes, a new session wakes the 4S from Lock-button-off to the lock screen | Session start | INP-8b ✅ |
 | GSEvent struct layout on 5.1.1; does the emulator behave like hardware? | iOS 5 host feasibility | INP-4, CAP-1 on emulator |
 | What happens to capture with the screen off, locked or on the passcode screen; how to wake and keep awake | Session start/keep-alive design | CAP-5, INP-8 |

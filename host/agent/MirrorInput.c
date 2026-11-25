@@ -9,7 +9,10 @@
 //   b <usage>           consumer-page button (0x40 Home, 0x30 Power, 0xE9/0xEA volume)
 //   w                   wake: Home press only if the screen is off (an unlocked, lit device is left
 //                       alone: a Home press would throw the user out of their app; seen on the 5s)
-//   u                   unlock: wake if off, then dismiss the cover sheet if locked (no passcode)
+//   u                   unlock: wake if off; if locked, dismiss the cover sheet when there is no
+//                       passcode, else behave like k (never dismiss it on a passcode device: SB aborts)
+//   k                   wake if off; if locked, a Home press brings up the passcode keypad (unless shown)
+//   K                   same, but through SpringBoard's setPasscodeLockVisible: (lab comparison)
 //   f                   reply "F <pid>": the frontmost app's pid, 0 on the home screen
 //
 // Text role (every UIKit app, SpringBoard included, iOS 6 and 12): connects to the root-only port
@@ -96,6 +99,49 @@ static void button(uint32_t usage) {
     post(pKeyboard(kCFAllocatorDefault, mach_absolute_time(), 0x0C, usage, 0, 0), g_button_sender);
 }
 
+// Does the device have a passcode? MobileKeyBag's lock state is 3 when there is none. Unknown
+// counts as "yes": dismissing the cover sheet of a passcode-locked iOS 12 SpringBoard makes it
+// assert and abort (Substrate then restarts it in Safe Mode). Measured 2026-11-25, INP-8d.
+static int has_passcode(void) {
+    static int (*state)(CFDictionaryRef);
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        void *h = dlopen("/System/Library/PrivateFrameworks/MobileKeyBag.framework/MobileKeyBag", RTLD_LAZY);
+        if (h) state = (int (*)(CFDictionaryRef))dlsym(h, "MKBGetDeviceLockState");
+    });
+    return state ? state(NULL) != 3 : 1;
+}
+
+// iOS 10-12: SBLockScreenManager.sharedInstance.dashBoardViewController (nil if missing)
+static id dashboard(void) {
+    Class c = objc_getClass("SBLockScreenManager");
+    SEL sh = sel_registerName("sharedInstance"), d = sel_registerName("dashBoardViewController");
+    if (!c || !class_getClassMethod(c, sh)) return nil;
+    id m = ((id (*)(Class, SEL))objc_msgSend)(c, sh);
+    return m && class_respondsToSelector(object_getClass(m), d) ? ((id (*)(id, SEL))objc_msgSend)(m, d) : nil;
+}
+
+// Is the passcode keypad on screen? -1 unknown.
+static int keypad_visible(void) {
+    __block int r = -1;
+    dispatch_sync(dispatch_get_main_queue(), ^{
+        id db = dashboard();
+        SEL v = sel_registerName("isPasscodeLockVisible");
+        if (db && class_respondsToSelector(object_getClass(db), v)) r = ((BOOL (*)(id, SEL))objc_msgSend)(db, v) ? 1 : 0;
+    });
+    return r;
+}
+
+// SpringBoard's own "show the keypad" (what its Home-press handler ends up calling).
+static void show_keypad_sb(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        id db = dashboard();
+        SEL s = sel_registerName("setPasscodeLockVisible:animated:completion:");
+        if (db && class_respondsToSelector(object_getClass(db), s))
+            ((void (*)(id, SEL, BOOL, BOOL, id))objc_msgSend)(db, s, YES, YES, nil);
+    });
+}
+
 static void dismiss_cover_sheet(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         Class c = objc_getClass("SBCoverSheetPresentationManager");
@@ -159,9 +205,12 @@ static void exec_line(int fd, char *l) {
         if (sscanf(l + 1, "%u", &u) == 1 && (u == 0x40 || u == 0x30 || u == 0xE9 || u == 0xEA)) button(u);
     } else if (l[0] == 'w') {
         if (screen_on() != 1) button(0x40);
-    } else if (l[0] == 'u') {
-        if (screen_on() != 1) { button(0x40); usleep(300 * 1000); }  // wake
-        if (ui_locked() != 0) dismiss_cover_sheet();  // no passcode: home screen; with one: the keypad
+    } else if (l[0] == 'u' || l[0] == 'k' || l[0] == 'K') {
+        if (screen_on() != 1) { button(0x40); usleep(700 * 1000); }  // wake (700 ms: no double click)
+        if (ui_locked() == 0) return;
+        if (l[0] == 'u' && !has_passcode()) dismiss_cover_sheet();  // no passcode: straight to the home screen
+        else if (l[0] == 'K') show_keypad_sb();
+        else if (keypad_visible() != 1) button(0x40);  // passcode: Home on the lit lock screen shows the keypad
     }
 }
 
@@ -217,27 +266,59 @@ static int g_is_sb;
 static int responds(id o, const char *sel) { return o && class_respondsToSelector(object_getClass(o), sel_registerName(sel)); }
 static id msg0(id o, const char *sel) { return ((id (*)(id, SEL))objc_msgSend)(o, sel_registerName(sel)); }
 
+static int is_kind(id o, const char *cls) {
+    Class want = objc_getClass(cls);
+    for (Class c = o ? object_getClass(o) : Nil; want && c; c = class_getSuperclass(c)) if (c == want) return 1;
+    return 0;
+}
+
+// Return. insertText:@"\n" is ignored by a single-line UITextField (Safari's address bar didn't go)
+// and fires no key event in an iOS 6 web view. Do what the keyboard does first: ask
+// keyboardInput:shouldInsertText:isMarkedText: (private, iOS 5-12; UITextField runs
+// textFieldShouldReturn: + EditingDidEndOnExit there and answers NO). If the target lets the newline
+// through, a text field gets the documented return path, anything else the newline. 2026-11-25.
+static void send_return(id r, id kb) {
+    SEL ask = sel_registerName("keyboardInput:shouldInsertText:isMarkedText:");
+    if (class_respondsToSelector(object_getClass(r), ask) &&
+        !((BOOL (*)(id, SEL, id, id, BOOL))objc_msgSend)(r, ask, kb ? kb : r, (id)CFSTR("\n"), NO))
+        return;
+    if (!is_kind(r, "UITextField")) {
+        ((void (*)(id, SEL, id))objc_msgSend)(r, sel_registerName("insertText:"), (id)CFSTR("\n"));
+        return;
+    }
+    id d = msg0(r, "delegate");
+    SEL sr = sel_registerName("textFieldShouldReturn:");
+    if (d && class_respondsToSelector(object_getClass(d), sr) && !((BOOL (*)(id, SEL, id))objc_msgSend)(d, sr, r)) return;
+    ((void (*)(id, SEL, unsigned long))objc_msgSend)(r, sel_registerName("sendActionsForControlEvents:"), 1UL << 19);
+}
+
 // main queue: type into the first responder (UIKeyInput, public since iOS 3.2)
 static void insert_text(const uint8_t *p, size_t n) {
     Class ua = objc_getClass("UIApplication");
     id app = ua ? ((id (*)(Class, SEL))objc_msgSend)(ua, sel_registerName("sharedApplication")) : nil;
     id win = app ? msg0(app, "keyWindow") : nil;
-    id r = responds(win, "firstResponder") ? msg0(win, "firstResponder") : nil;   // private, iOS 2-12
-    if (!r) {
-        Class k = objc_getClass("UIKeyboardImpl");
-        id kb = k && class_getClassMethod(k, sel_registerName("activeInstance"))
-                    ? ((id (*)(Class, SEL))objc_msgSend)(k, sel_registerName("activeInstance")) : nil;
-        if (responds(kb, "delegate")) r = msg0(kb, "delegate");
-    }
-    if (!responds(r, "insertText:")) return;
+    // Text target, by measurement (2026-11-25): iOS 7+ (12) = the key window's first responder (the
+    // keyboard's delegate can be stale: iOS 12 SpringBoard after a passcode unlock, Spotlight got
+    // nothing). iOS 6 = UIKeyboardImpl's delegate (private, where key taps go): in Safari's address
+    // bar the first responder isn't the edited field. Each falls back to the other.
+    Class k = objc_getClass("UIKeyboardImpl");
+    id kb = k && class_getClassMethod(k, sel_registerName("activeInstance"))
+                ? ((id (*)(Class, SEL))objc_msgSend)(k, sel_registerName("activeInstance")) : nil;
+    id d = responds(kb, "delegate") ? msg0(kb, "delegate") : nil;
+    id f = responds(win, "firstResponder") ? msg0(win, "firstResponder") : nil;
+    if (!responds(d, "insertText:")) d = nil;
+    if (!responds(f, "insertText:")) f = nil;
+    id r = kCFCoreFoundationVersionNumber >= 800 ? (f ? f : d) : (d ? d : f);
+    if (!r) return;
     size_t start = 0;
     for (size_t i = 0; i <= n; i++) {
-        if (i < n && p[i] != 0x08) continue;
+        if (i < n && p[i] != 0x08 && p[i] != '\n') continue;
         if (i > start) {
             CFStringRef str = CFStringCreateWithBytes(kCFAllocatorDefault, p + start, (CFIndex)(i - start), kCFStringEncodingUTF8, false);
             if (str) { ((void (*)(id, SEL, id))objc_msgSend)(r, sel_registerName("insertText:"), (id)str); CFRelease(str); }
         }
-        if (i < n && responds(r, "deleteBackward")) msg0(r, "deleteBackward");
+        if (i < n && p[i] == '\n') send_return(r, kb);
+        else if (i < n && responds(r, "deleteBackward")) msg0(r, "deleteBackward");
         start = i + 1;
     }
 }

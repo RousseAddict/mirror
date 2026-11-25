@@ -23,7 +23,7 @@ top-level docs, and every decision gets a line in `decisions.md`.
 | [host-kill-switch.md](host-kill-switch.md) | The Host master toggle: what "off" guarantees, the permanent flag-gated job + `mirrorctl`, verification, UI, spikes KS-1…8 | **implemented**, verified on iOS 6 + 12 |
 | [decisions.md](decisions.md) | Decision log (what, why, date, status) | D-1, D-2, D-8, D-9, D-10, D-14, D-15, D-16 accepted; rest proposed |
 | [open-questions.md](open-questions.md) | Questions for you and technical unknowns mapped to spikes; answered ones at the bottom | Q26 new (Phase 4 SSH) |
-| [spikes/README.md](spikes/README.md) | **All spike results**, newest first. Phase 3 app on both phones: [P3-app-host.md](spikes/P3-app-host.md), round 2 (typing, viewer, reconnect, KS-4/5): [P3-text.md](spikes/P3-text.md), UI icons + full screen: [P3-ui-icons.md](spikes/P3-ui-icons.md). Phase 0: 4S: DEV-0, CAP-1, CAP-2 (+CAP-4/ENC-1/INP-8 partial), KS-1, NET-1/NET-3. 5s over USB: [IOS12-5s.md](spikes/IOS12-5s.md). Raw outputs in `spikes/raw/`, evidence images in `spikes/img/` | Batch A done on both, except input (Q20) |
+| [spikes/README.md](spikes/README.md) | **All spike results**, newest first. Phase 3 app on both phones: [P3-app-host.md](spikes/P3-app-host.md), round 2 (typing, viewer, reconnect, KS-4/5): [P3-text.md](spikes/P3-text.md), UI icons + full screen: [P3-ui-icons.md](spikes/P3-ui-icons.md), passcode unlock + typing across apps: [P3-passcode-typing.md](spikes/P3-passcode-typing.md). Phase 0: 4S: DEV-0, CAP-1, CAP-2 (+CAP-4/ENC-1/INP-8 partial), KS-1, NET-1/NET-3. 5s over USB: [IOS12-5s.md](spikes/IOS12-5s.md). Raw outputs in `spikes/raw/`, evidence images in `spikes/img/` | Batch A done on both, except input (Q20) |
 | `../lab/` | Probe sources + `run.sh` (build on SERV2 → run on the device over SSH). Credentials in git-ignored `lab/.env` | in use |
 
 ## Where things stand (2026-11-24, rev. 2)
@@ -47,7 +47,10 @@ top-level docs, and every decision gets a line in `decisions.md`.
     [spikes/INP-2b-ios12-agent.md](spikes/INP-2b-ios12-agent.md).
   - On iOS 12 the agent also **unlocks a no-passcode lock screen** (by dismissing the cover sheet)
     and taps icons, in-app controls and system alerts. Full input works on both lab phones.
-  - **Open:** passcode-protected unlock (keypad taps), text entry, iOS 7/8 behaviour.
+  - With a passcode (5s, 2026-11-25) "Unlock" shows the keypad (a Home press; dismissing the cover
+    sheet there crashes SpringBoard) and keypad taps unlock. Remote typing works in UIKit fields,
+    web pages and Spotlight on both phones ([spikes/P3-passcode-typing.md](spikes/P3-passcode-typing.md), D-30).
+  - **Open:** iOS 7/8 behaviour.
 - **The biggest unknowns are on iOS 7–12:** do screen capture and touch injection work from a
   plain daemon, or do we need code injected into backboardd/SpringBoard? Phase 0 probes answer
   this on real devices before any app code is written.

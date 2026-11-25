@@ -56,6 +56,11 @@ static int hid_init(void) {
     pSetInt = dlsym(iokit, "IOHIDEventSetIntegerValue");
     if (!pClientCreate || !pDispatch || !pKeyboard || !pDigitizer || !pFinger || !pAppend) return -1;
     g_hid = pClientCreate(kCFAllocatorDefault);
+    return g_hid ? 0 : -1;
+}
+
+// SpringBoardServices, both paths: undim + lock status (iOS 6 and 12), frontmost app (iOS 6)
+static void sbs_init(void) {
     void *sbs = dlopen("/System/Library/PrivateFrameworks/SpringBoardServices.framework/SpringBoardServices", RTLD_NOW);
     if (sbs) {
         pUndim = dlsym(sbs, "SBSUndimScreen");
@@ -64,7 +69,6 @@ static int hid_init(void) {
         pFrontID = dlsym(sbs, "SBSCopyFrontmostApplicationDisplayIdentifier");
         pPidForID = dlsym(sbs, "SBSProcessIDForDisplayIdentifier");
     }
-    return g_hid ? 0 : -1;
 }
 
 static void hid_post(IOHIDEventRef e) {
@@ -97,7 +101,8 @@ static void hid_key(uint32_t page, uint32_t usage) {
     hid_post(pKeyboard(kCFAllocatorDefault, mach_absolute_time(), page, usage, 0, 0));
 }
 
-static int ios6_locked(int *passcode) {
+// SBGetScreenLockStatus: also answers on iOS 12 from a root daemon (lab/lockstate, 2026-11-25)
+static int lock_status(int *passcode) {
     unsigned char locked = 0, pc = 0;
     if (!pSBPort || !pLockStatus) return -1;
     pLockStatus(pSBPort(), &locked, &pc);
@@ -207,6 +212,7 @@ static char g_token_path[512];
 // ---------------------------------------------------------------- API
 int in_init(const char *agent_token_path) {
     snprintf(g_token_path, sizeof g_token_path, "%s", agent_token_path);
+    sbs_init();
     if (g_ios6) {
         if (hid_init()) { mlog("input: IOHID unavailable"); return -1; }
         mlog("input: HID direct (iOS 6 path)");
@@ -247,10 +253,17 @@ void in_wake(void) {
 void in_intent(int code) {
     if (code == M_INTENT_WAKE) { in_wake(); return; }
     if (code != M_INTENT_WAKE_HOME) return;
-    if (!g_ios6) { agent_send("u\n"); return; }  // agent: Home (wake) + dismiss cover sheet, back to back
+    if (!g_ios6) {
+        // agent: Home (wake), then unlock. Never "u" on a passcode device: dismissing the cover sheet
+        // there makes SpringBoard abort (INP-8d). "k" = wake + Home → keypad; older agents ignore it.
+        int pc = 1, locked = lock_status(&pc);
+        agent_send(locked >= 0 && pc == 0 ? "u\n" : "k\n");
+        mlog("intent: unlock via agent (locked=%d passcode=%d)", locked, pc);
+        return;
+    }
     // iOS 6: undim, then slide-to-unlock if locked without a passcode (with one: show the keypad)
     if (pUndim) pUndim();
-    int pc = 0, locked = ios6_locked(&pc);
+    int pc = 0, locked = lock_status(&pc);
     if (locked == 1 && g_hid) {
         usleep(300 * 1000);
         hid_touch(M_PHASE_DOWN, 0.17, 0.90);

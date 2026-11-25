@@ -6,6 +6,9 @@
 #define M_PORT 5959
 #define M_LOCAL_PORT 5960
 #define M_AGENT_PORT 5961
+// Text agents (one per UIKit app) connect to this root-only port (< 1024: nobody but root can
+// listen there, which authenticates mirrord to them). Loopback only.
+#define M_TEXT_PORT 959
 #define M_BONJOUR_TYPE "_mirror._tcp"
 
 #define M_HDR_LEN 8
@@ -25,6 +28,18 @@ enum {
 enum { M_FRAME = 0x01 };
 // channel 2
 enum { M_TOUCH = 0x01, M_BUTTON = 0x02, M_TEXT = 0x03, M_INTENT = 0x04 };
+// M_TEXT payload: UTF-8, 1..M_TEXT_MAX bytes, typed into the host's frontmost app. Control
+// characters: 0x08 = delete backward, 0x0A = return, 0x09 = tab.
+#define M_TEXT_MAX 512
+// Liveness: the client pings every M_PING_MS; either side drops a silent peer.
+#define M_PING_MS 2000
+// After user input the client pings this often for M_WARM_MS: keeps both Wi-Fi radios out of
+// power-save so the next touch isn't delayed by a radio wake-up (measured on the 4S: idle-link
+// RTT median ~250 ms, up to 1.8 s; 5-20 ms while traffic flows).
+#define M_PING_WARM_MS 250
+#define M_WARM_MS 10000
+#define M_CLIENT_DEAD_MS 8000
+#define M_HOST_DEAD_MS 10000
 
 // HELLO tags
 enum { T_PROTO = 1, T_NAME = 2, T_MODEL = 3, T_OS = 4, T_WANT = 5, T_HOSTID = 6, T_METHODS = 7 };

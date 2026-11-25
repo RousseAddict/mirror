@@ -3,7 +3,8 @@
 //   mirror-cli host <datadir> [-p port] [-fps n] [-pin] [-password pw]
 //       synthetic 640x960 animated screen; -pin opens a pairing window and prints the PIN
 //   mirror-cli connect <datadir> <addr> [-p port] (-pin PIN | -password PW [-remember] | -trusted ID)
-//       [-frames n] [-png out.png] [-tap x,y]... [-home] [-wakehome] [-hold ms]
+//       [-frames n] [-png out.png] [-tap x,y]... [-text "utf8"]... [-home] [-wakehome] [-hold ms]
+//       (-text: \b = delete backward, \n = return)
 //       pairs or reconnects, receives n frames (default 3), writes the screen as PNG, sends input
 //   mirror-cli hosts <datadir>       saved hosts
 #define OPENSSL_SUPPRESS_DEPRECATED 1
@@ -106,6 +107,8 @@ typedef struct {
     const char *png;
     double taps[16][2];
     int ntaps, home, wakehome, hold_ms;
+    const char *texts[8];
+    int ntexts, stats;
     uint64_t t0;
 } cctx;
 
@@ -120,8 +123,31 @@ static void *inputs(void *a) {
         printf("sent tap %.3f,%.3f\n", x->taps[i][0], x->taps[i][1]);
         usleep(1500 * 1000);
     }
+    for (int i = 0; i < x->ntexts; i++) {
+        char b[M_TEXT_MAX];
+        size_t n = 0;
+        for (const char *p = x->texts[i]; *p && n < sizeof b; p++) {
+            if (p[0] == '\\' && p[1] == 'b') { b[n++] = 0x08; p++; }
+            else if (p[0] == '\\' && p[1] == 'n') { b[n++] = '\n'; p++; }
+            else b[n++] = *p;
+        }
+        mclient_text(x->c, b, n);
+        printf("sent text (%zu bytes)\n", n);
+        usleep(1200 * 1000);
+    }
     if (x->home) { mclient_button(x->c, M_BTN_HOME); printf("sent home\n"); usleep(1500 * 1000); }
-    if (x->hold_ms) usleep((useconds_t)x->hold_ms * 1000);
+    if (x->hold_ms && x->stats) {   // one line per second: rtt of the last ping, KB received
+        uint64_t prev = 0;
+        for (int ms = 0; ms < x->hold_ms; ms += 1000) {
+            usleep(1000 * 1000);
+            int rtt = -1;
+            uint64_t rx = 0;
+            mclient_stats(x->c, &rtt, &rx);
+            printf("stats t=%ds rtt=%d ms rx=%llu KB/s frames=%d\n", ms / 1000 + 1, rtt,
+                   (unsigned long long)((rx - prev) / 1024), x->got);
+            prev = rx;
+        }
+    } else if (x->hold_ms) usleep((useconds_t)x->hold_ms * 1000);
     mclient_keyframe(x->c);
     usleep(1500 * 1000);
     mclient_disconnect(x->c);
@@ -136,7 +162,7 @@ static void on_frame(void *ctx, const uint8_t *fb, int w, int h, size_t st, int 
         printf("frame %d: dirty %dx%d at %d,%d (+%llu ms)\n", x->got, dw, dh, dx, dy, (unsigned long long)(mnow_ms() - x->t0));
         fflush(stdout);
     }
-    if (!x->ntaps && !x->home && !x->wakehome && !x->hold_ms && x->got >= x->want) mclient_disconnect(x->c);
+    if (!x->ntaps && !x->ntexts && !x->home && !x->wakehome && !x->hold_ms && x->got >= x->want) mclient_disconnect(x->c);
 }
 static void on_closed(void *ctx, const char *why) { printf("closed: %s\n", why); }
 
@@ -157,7 +183,9 @@ static int cmd_connect(int argc, char **argv) {
         else if (!strcmp(argv[i], "-tap") && i + 1 < argc && x.ntaps < 16) {
             sscanf(argv[++i], "%lf,%lf", &x.taps[x.ntaps][0], &x.taps[x.ntaps][1]);
             x.ntaps++;
-        } else if (!strcmp(argv[i], "-home")) x.home = 1;
+        } else if (!strcmp(argv[i], "-text") && i + 1 < argc && x.ntexts < 8) x.texts[x.ntexts++] = argv[++i];
+        else if (!strcmp(argv[i], "-stats")) x.stats = 1;
+        else if (!strcmp(argv[i], "-home")) x.home = 1;
         else if (!strcmp(argv[i], "-wakehome")) x.wakehome = 1;
         else if (!strcmp(argv[i], "-hold") && i + 1 < argc) x.hold_ms = atoi(argv[++i]);
     }
@@ -184,7 +212,7 @@ static int cmd_connect(int argc, char **argv) {
     fflush(stdout);
     x.c = c;
     pthread_t t;
-    if (x.ntaps || x.home || x.wakehome || x.hold_ms) pthread_create(&t, NULL, inputs, &x);
+    if (x.ntaps || x.ntexts || x.home || x.wakehome || x.hold_ms) pthread_create(&t, NULL, inputs, &x);
     mclient_cb cb = {&x, on_frame, on_closed};
     mclient_run(c, &cb);
     printf("frames: %d\n", x.got);

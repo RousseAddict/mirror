@@ -65,7 +65,7 @@ final class HostEngine {
         // setuid helper + permanent PathState-gated launchd job (see mirrorctl.c). Loading that job
         // needs an unsandboxed context, so from the app it activates after one restart.
         var cmd = "chown root:wheel '\(b)/mirrorctl' '\(b)/mirrord' && chmod 4755 '\(b)/mirrorctl' && chmod 755 '\(b)/mirrord' && '\(b)/mirrorctl' install"
-        if !isIOS6 { cmd += " && '\(b)/mirrorctl' agent-install" }
+        cmd += " && '\(b)/mirrorctl' agent-install"   // typing on every iOS; input too on iOS 12
         HostEngine.queue.async {
             var out = [CChar](repeating: 0, count: 4096)
             let rc = mb_run_as_root(password, cmd, &out, Int32(out.count))

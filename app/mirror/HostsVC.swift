@@ -7,6 +7,7 @@ final class HostsVC: UITableViewController, NetServiceBrowserDelegate, NetServic
     private var nearby: [Nearby] = []
     private var saved: [ClientCore.SavedHost] = []
     private var progress: Alert?
+    private var ownHostID = ""   // this device's own host, hidden from Nearby
 
     init() { super.init(style: .grouped) }
     // iOS 6's -[UITableViewController initWithStyle:] calls -initWithNibName:bundle: on self; without
@@ -25,6 +26,13 @@ final class HostsVC: UITableViewController, NetServiceBrowserDelegate, NetServic
         mb_crumb("HostsVC appear")
         saved = ClientCore.shared.savedHosts()
         mb_crumb("client core ok")
+        #if !MIRROR_CLIENT_ONLY
+        HostEngine.shared.status { st in
+            self.ownHostID = st.running ? st.hostID : ""
+            self.nearby.removeAll { !self.ownHostID.isEmpty && $0.id == self.ownHostID }
+            self.tableView.reloadData()
+        }
+        #endif
         nearby.removeAll()
         dupes.removeAll()
         browser.stop()
@@ -75,6 +83,7 @@ final class HostsVC: UITableViewController, NetServiceBrowserDelegate, NetServic
             let d = NetService.dictionary(fromTXTRecord: txt)
             if let idData = d["id"], let id = String(data: idData, encoding: .utf8) { nearby[i].id = id }
         }
+        if !ownHostID.isEmpty && nearby[i].id == ownHostID { nearby.remove(at: i) }
         tableView.reloadData()
     }
 

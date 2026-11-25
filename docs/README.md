@@ -20,8 +20,8 @@ top-level docs, and every decision gets a line in `decisions.md`.
 | [plan.md](plan.md) | Phased plan: measured status table, Phases 1–7, risks, next steps | rev. 2: Phase 0 done, Phase 1 next |
 | [host-kill-switch.md](host-kill-switch.md) | The Host master toggle: what "off" guarantees, the permanent flag-gated job + `mirrorctl`, verification, UI, spikes KS-1…8 | **implemented**, verified on iOS 6 + 12 |
 | [decisions.md](decisions.md) | Decision log (what, why, date, status) | D-1, D-2, D-8, D-9, D-10, D-14, D-15, D-16 accepted; rest proposed |
-| [open-questions.md](open-questions.md) | Questions for you and technical unknowns mapped to spikes; answered ones at the bottom | Q23–Q25 new (Phase 3) |
-| [spikes/README.md](spikes/README.md) | **All spike results**, newest first. Phase 3 app on both phones: [P3-app-host.md](spikes/P3-app-host.md). Phase 0: 4S: DEV-0, CAP-1, CAP-2 (+CAP-4/ENC-1/INP-8 partial), KS-1, NET-1/NET-3. 5s over USB: [IOS12-5s.md](spikes/IOS12-5s.md). Raw outputs in `spikes/raw/`, evidence images in `spikes/img/` | Batch A done on both, except input (Q20) |
+| [open-questions.md](open-questions.md) | Questions for you and technical unknowns mapped to spikes; answered ones at the bottom | Q26 new (Phase 4 SSH) |
+| [spikes/README.md](spikes/README.md) | **All spike results**, newest first. Phase 3 app on both phones: [P3-app-host.md](spikes/P3-app-host.md), round 2 (typing, viewer, reconnect, KS-4/5): [P3-text.md](spikes/P3-text.md). Phase 0: 4S: DEV-0, CAP-1, CAP-2 (+CAP-4/ENC-1/INP-8 partial), KS-1, NET-1/NET-3. 5s over USB: [IOS12-5s.md](spikes/IOS12-5s.md). Raw outputs in `spikes/raw/`, evidence images in `spikes/img/` | Batch A done on both, except input (Q20) |
 | `../lab/` | Probe sources + `run.sh` (build on SERV2 → run on the device over SSH). Credentials in git-ignored `lab/.env` | in use |
 
 ## Where things stand (2026-11-24, rev. 2)

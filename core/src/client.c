@@ -24,6 +24,9 @@ struct mclient {
     mgrant grant;
     char addr[128];
     int port;
+    int rtt_ms;          // guarded by mu
+    uint64_t last_input; // guarded by mu: last touch/button/text (warm-link pings)
+    uint64_t rx_bytes;   // guarded by mu
 };
 
 mclient *mclient_open(const char *dir, const char *name, const char *model, const char *os) {
@@ -271,6 +274,7 @@ bad:
 // ---------------------------------------------------------------- session
 static void queue(mclient *c, uint8_t chan, uint8_t type, const void *p, uint32_t n) {
     pthread_mutex_lock(&c->mu);
+    if (chan == M_CH_INPUT) c->last_input = mnow_ms();
     if (c->conn) mconn_queue(c->conn, chan, type, p, n);
     pthread_mutex_unlock(&c->mu);
 }
@@ -287,6 +291,17 @@ void mclient_touch(mclient *c, int phase, double x, double y) {
 void mclient_button(mclient *c, int code) { uint8_t b = (uint8_t)code; queue(c, M_CH_INPUT, M_BUTTON, &b, 1); }
 void mclient_intent(mclient *c, int code) { uint8_t b = (uint8_t)code; queue(c, M_CH_INPUT, M_INTENT, &b, 1); }
 void mclient_keyframe(mclient *c) { queue(c, M_CH_CONTROL, M_KEYFRAME_REQ, NULL, 0); }
+void mclient_text(mclient *c, const char *utf8, size_t len) {
+    if (!utf8 || !len) return;
+    if (len > M_TEXT_MAX) len = M_TEXT_MAX;
+    queue(c, M_CH_INPUT, M_TEXT, utf8, (uint32_t)len);
+}
+void mclient_stats(mclient *c, int *rtt_ms, uint64_t *rx_bytes) {
+    pthread_mutex_lock(&c->mu);
+    if (rtt_ms) *rtt_ms = c->rtt_ms;
+    if (rx_bytes) *rx_bytes = c->rx_bytes;
+    pthread_mutex_unlock(&c->mu);
+}
 
 void mclient_disconnect(mclient *c) {
     pthread_mutex_lock(&c->mu);
@@ -308,16 +323,30 @@ void mclient_run(mclient *c, const mclient_cb *cb) {
     uint8_t *fb = calloc((size_t)h, stride);
     const char *reason = "connection lost";
     uint64_t last_ping = mnow_ms(), last_rx = mnow_ms();
+    pthread_mutex_lock(&c->mu);
+    c->rtt_ms = -1;
+    c->rx_bytes = 0;
+    pthread_mutex_unlock(&c->mu);
     mbuf o;
     mbuf_init(&o);
     while (fb) {
         mmsg m;
-        int r = mconn_poll(k, 500, &m);
+        int r = mconn_poll(k, 100, &m);
         uint64_t now = mnow_ms();
         if (r < 0) { if (c->local_close) reason = "disconnected"; break; }
         if (r == 1) {
             last_rx = now;
-            if (m.chan == M_CH_VIDEO && m.type == M_FRAME) {
+            pthread_mutex_lock(&c->mu);
+            c->rx_bytes += m.len + M_HDR_LEN;
+            pthread_mutex_unlock(&c->mu);
+            if (m.chan == M_CH_CONTROL && m.type == M_PONG) {
+                uint64_t ts = 0;
+                if (tlv_get_u64(m.data, m.len, T_TS, &ts) == 1 && ts <= now) {   // 1 = found
+                    pthread_mutex_lock(&c->mu);
+                    c->rtt_ms = (int)(now - ts);
+                    pthread_mutex_unlock(&c->mu);
+                }
+            } else if (m.chan == M_CH_VIDEO && m.type == M_FRAME) {
                 uint32_t fid;
                 int dx, dy, dw, dh;
                 if (mdec_apply(fb, w, h, stride, m.data, m.len, &fid, &dx, &dy, &dw, &dh) == 0) {
@@ -336,13 +365,16 @@ void mclient_run(mclient *c, const mclient_cb *cb) {
                 break;
             }
         }
-        if (now - last_ping > 5000) {
+        pthread_mutex_lock(&c->mu);
+        int warm = c->last_input && now - c->last_input < M_WARM_MS;
+        pthread_mutex_unlock(&c->mu);
+        if (now - last_ping >= (warm ? M_PING_WARM_MS : M_PING_MS)) {
             mbuf_reset(&o);
             tlv_u64(&o, T_TS, now);
             mconn_queue(k, M_CH_CONTROL, M_PING, o.p, (uint32_t)o.len);
             last_ping = now;
         }
-        if (now - last_rx > 20000) { reason = "host stopped responding"; break; }
+        if (now - last_rx > M_CLIENT_DEAD_MS) { reason = "host stopped responding"; break; }
     }
     mbuf_free(&o);
     free(fb);

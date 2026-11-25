@@ -70,15 +70,25 @@ build_tools() {
 
 build_host() {
   [ -d "$ROOT/host/mirrord" ] && [ -n "$(ls "$ROOT"/host/mirrord/*.c 2>/dev/null)" ] || { echo "no host sources yet"; return 0; }
-  exe mirrord "$ROOT/host/layout/mirrord.entitlements" "$ROOT"/host/mirrord/*.c -- -I"$ROOT/host/mirrord"
+  # text.c needs libproc.h + sys/proc_info.h: not in the iOS SDK, the macOS SDK's match the kernel ABI
+  local COMPAT="$ROOT/build/compat" MACSDK
+  MACSDK=$(xcrun -sdk macosx --show-sdk-path)
+  rm -rf "$COMPAT" && mkdir -p "$COMPAT/sys" "$COMPAT/net"
+  for h in libproc.h sys/proc_info.h sys/kern_control.h net/route.h; do cp "$MACSDK/usr/include/$h" "$COMPAT/$h"; done
+  exe mirrord "$ROOT/host/layout/mirrord.entitlements" "$ROOT"/host/mirrord/*.c -- -I"$ROOT/host/mirrord" -I"$COMPAT"
   # pin the final (signed) mirrord into mirrorctl: `mirrorctl on` refuses a swapped binary
   local H
   H=$(shasum -a 256 "$OUT/mirrord" | cut -d' ' -f1)
   exe mirrorctl "$ROOT/host/layout/mirrorctl.entitlements" "$ROOT"/host/mirrorctl/*.c -- "-DMIRRORD_SHA256=\"$H\""
   cp "$ROOT/host/layout/MirrorInput.plist" "$OUT/MirrorInput.plist"
-  # iOS 12 SpringBoard agent: arm64 dylib (iOS 6 needs none, D-19)
-  xcrun -sdk iphoneos clang -arch arm64 $CFLAGS_COMMON -fblocks -dynamiclib -framework CoreFoundation -lobjc \
-    -o "$OUT/MirrorInput.dylib" "$ROOT"/host/agent/*.c
+  # Agent dylib, loaded into every UIKit app (text role, iOS 6 and 12) and SpringBoard (also the
+  # iOS 12 input role, D-19). Fat: armv7 (iOS 6, vtool'd to 6.0) + arm64.
+  for arch in armv7 arm64; do
+    xcrun -sdk iphoneos clang -arch $arch $CFLAGS_COMMON -fblocks -dynamiclib -framework CoreFoundation -lobjc \
+      -o "$OBJ/$arch/MirrorInput.dylib" "$ROOT"/host/agent/*.c
+  done
+  vtool -set-version-min ios 6.0 6.0 -output "$OBJ/armv7/MirrorInput.dylib" "$OBJ/armv7/MirrorInput.dylib"
+  lipo -create -output "$OUT/MirrorInput.dylib" "$OBJ/armv7/MirrorInput.dylib" "$OBJ/arm64/MirrorInput.dylib"
   codesign -f -s - "$OUT/MirrorInput.dylib" 2>/dev/null
   echo "MirrorInput.dylib: $(lipo -info "$OUT/MirrorInput.dylib" | sed 's/.*: //')"
 }

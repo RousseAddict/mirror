@@ -87,6 +87,26 @@ final class HostVC: UITableViewController {
         return r
     }
 
+    /// "2026-11-24T19:10:09 session start 8B45-05E8 ip=… name=iPhone (2) model=… os=… via=password role=2"
+    /// → "11-24 19:10 ▶ iPhone (2) · password · 192.168.0.59"
+    static func auditLine(_ l: String) -> String {
+        guard l.count > 20 else { return l }
+        let when = String(l.dropFirst(5).prefix(11)).replacingOccurrences(of: "T", with: " ")
+        var rest = String(l.dropFirst(20))
+        func field(_ k: String) -> String? {
+            guard let r = rest.range(of: k + "=") else { return nil }
+            let tail = rest[r.upperBound...]
+            let end = ["ip=", "name=", "model=", "os=", "via=", "role="].compactMap { tail.range(of: " " + $0)?.lowerBound }.min() ?? tail.endIndex
+            return String(tail[..<end])
+        }
+        if rest.hasPrefix("session start") {
+            rest = "▶ \(field("name") ?? "?") · \(field("via") ?? "?") · \(field("ip") ?? "")"
+        } else if rest.hasPrefix("session end") {
+            rest = "■ \(field("name") ?? "?") left"
+        }
+        return when + " " + rest
+    }
+
     private static func now() -> String {
         let f = DateFormatter()
         f.dateFormat = "HH:mm"
@@ -139,7 +159,8 @@ final class HostVC: UITableViewController {
     }
 
     private func setUp() {
-        let more = HostEngine.shared.isIOS6 ? "" : "\n\nOn this iOS version it also installs a small input agent into SpringBoard; respring afterwards."
+        let more = HostEngine.shared.isIOS6 ? "\n\nIt also installs a small agent into apps for remote typing." :
+            "\n\nIt also installs a small agent into SpringBoard (touches) and apps (remote typing); respring afterwards."
         Alert.show("Set up host engine",
                    "Enter the device's root password (stock: alpine). Needed once after each install." + more,
                    buttons: ["Set up"], input: .secure) { i, pw in
@@ -149,8 +170,10 @@ final class HostVC: UITableViewController {
                 p.close()
                 if ok && out.contains("restart the device") {
                     Alert.show("Restart once", "Setup is done. Restart this device once to activate the host engine (only needed the first time).", cancel: "OK")
-                } else if ok && !HostEngine.shared.isIOS6 {
-                    Alert.show("Respring needed", "The input agent loads into SpringBoard on the next respring.",
+                } else if ok {
+                    Alert.show("Respring needed", HostEngine.shared.isIOS6 ?
+                               "Apps pick up the typing agent when they next start; a respring also covers SpringBoard." :
+                               "The agent loads into SpringBoard on the next respring.",
                                cancel: "Later", buttons: ["Respring now"]) { j, _ in
                         if j == 1 { HostEngine.shared.ctlVerb("respring") { _, _ in } }
                     }
@@ -233,7 +256,7 @@ final class HostVC: UITableViewController {
     override func tableView(_ tv: UITableView, numberOfRowsInSection s: Int) -> Int {
         switch s {
         case 0: return 3
-        case 1: return HostEngine.shared.isIOS6 ? 1 : 2
+        case 1: return 2   // engine + agent (typing on every iOS, touches too on iOS 7+)
         case 2: return st.running ? 2 : 0
         case 3: return st.running ? max(trusted.count, 1) : 0
         default: return 3
@@ -266,8 +289,9 @@ final class HostVC: UITableViewController {
             cell.detailTextLabel?.text = !st.setUp ? "Needs the root password once" :
                 st.jobActive ? "Redo after reinstalling" : "The background job activates after one restart"
         case (1, 1):
-            cell.textLabel?.text = st.agentInstalled ? "Input agent installed ✓" : "Input agent not installed"
-            cell.detailTextLabel?.text = "SpringBoard agent (iOS 7+), respring to load"
+            cell.textLabel?.text = st.agentInstalled ? "Agent installed ✓" : "Agent not installed"
+            cell.detailTextLabel?.text = HostEngine.shared.isIOS6 ? "Remote typing; apps load it when they start" :
+                "Touches + remote typing; respring to load"
         case (2, 0):
             cell.textLabel?.text = "Pair new device…"
             cell.detailTextLabel?.text = "Shows a 6-digit PIN for 2 minutes"
@@ -316,8 +340,8 @@ final class HostVC: UITableViewController {
             }
         case (4, 0):
             HostEngine.shared.api("audit") { _, out in
-                let lines = out.components(separatedBy: "\n").dropFirst().suffix(12).joined(separator: "\n")
-                Alert.show("Audit log", lines.isEmpty ? "(host off or empty)" : lines, cancel: "OK")
+                let lines = out.components(separatedBy: "\n").dropFirst().suffix(15).reversed().map(HostVC.auditLine)
+                Alert.show("Audit log (newest first)", lines.isEmpty ? "(host off or empty)" : lines.joined(separator: "\n"), cancel: "OK")
             }
         case (4, 1): forceStop()
         case (4, 2):

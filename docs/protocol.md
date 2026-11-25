@@ -63,6 +63,11 @@ Error codes: 1 auth failed, 2 no method, 3 window closed, 4 rate limited, 5 unkn
 ## Channel 1: video (H→C)
 `0x01 FRAME`: `frame_id u32 · width u16 · height u16 · n u16 · n × {x u16, y u16, w u16, h u16, codec u8, len u32, data}`.
 Codecs: 1 RAW BGRA, 2 ZLIB(BGRA), 3 JPEG. Coordinates in host panel pixels, portrait.
+Liveness: the client sends PING every 2 s, and every **250 ms for 10 s after any input** (keeps
+both Wi-Fi radios out of power-save; idle-link RTT on the 4S was ~250 ms median, up to 1.8 s).
+The client drops a host silent for 8 s ("host stopped responding"), the host a client silent for
+10 s. The app reconnects by itself to a saved host after such a drop (not after BYE or a refusal).
+Revoking a client also ends its live session.
 Flow control: the host keeps **≤ 2 un-ACKed frames**; newer screen state replaces older pending
 tiles (no queueing). A keyframe (all tiles) is sent at session start and on `KEYFRAME_REQ`.
 
@@ -71,11 +76,21 @@ tiles (no queueing). A keyframe (all tiles) is sent at session start and on `KEY
 |---|---|---|
 | 0x01 | TOUCH | phase u8 (0 down, 1 move, 2 up) · x u16 · y u16 (0..65535 of the portrait panel) |
 | 0x02 | BUTTON | code u8 (1 home, 2 lock, 3 vol+, 4 vol−) |
-| 0x03 | TEXT | UTF-8 *(reserved in v1)* |
+| 0x03 | TEXT | UTF-8, 1..512 bytes, typed into the host's frontmost app. Control chars: 0x08 delete backward, 0x0A return, 0x09 tab. Senders never split a UTF-8 sequence across messages |
 | 0x04 | INTENT | code u8 (1 wake, 2 wake + show home) |
 
 ## Local control API (app ⇄ mirrord), host only
 TCP **127.0.0.1:5960**, one line per request: `<token> <command> [args]` → one line reply.
 The token is random per daemon start, root-readable only, and handed to the app by `mirrorctl token`.
 Commands: `status`, `pair-open` (→ PIN), `pair-close`, `trusted` (list), `revoke <fp>`,
-`password-set <pw>`, `password-gen` (→ password), `password-clear`, `shutdown`.
+`password-set <pw>`, `password-gen` (→ password), `password-clear`, `audit`, `shutdown`.
+
+## Agent links (host only, loopback)
+- **127.0.0.1:5961, SpringBoard input agent (iOS ≥ 7).** The agent connects out with
+  `hello <token>` (token file readable by mobile only). Commands, one per line: `t phase x y`,
+  `b usage`, `w` (wake if off), `u` (unlock), `f` (→ `F <frontmost pid>`, 0 = home screen).
+- **127.0.0.1:959, text agents (every UIKit app, iOS 6 and 12).** Root-only port (< 1024), which
+  authenticates mirrord to the agent. The agent says `hello-text <pid>[ sb]`; mirrord checks with
+  `proc_pidfdinfo` that the pid owns that socket. Typed text goes only to the frontmost app's
+  agent as `x <hex utf-8>`. Agents connect when kicked (app activation, or the Darwin
+  notification `rousseaddict.mirror.textagent` posted when mirrord starts) and never listen.

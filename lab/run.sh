@@ -32,7 +32,7 @@ else
 fi
 TARGET=root@$DEV_IP
 RDIR=Documents/ios6-app/mirror/lab
-PROBES=(capprobe capbench wake cryptobench hidtest shot agentdrv)
+PROBES=(capprobe capbench wake cryptobench hidtest shot agentdrv front)
 
 serv() { sshpass -p "$SERV_PASS" ssh "${OPTS[@]}" "$SERV" "$@"; }
 dev()  { sshpass -p "$DEV_PASS" ssh "${OPTS[@]}" -p "$DEV_PORT" "$TARGET" "$@"; }
@@ -73,7 +73,12 @@ build cryptobench -I$SSL/include -L$SSL/lib -lssl -lcrypto -latomicshim
 build hidtest -framework CoreFoundation
 build shot -framework CoreFoundation -framework CoreGraphics -framework ImageIO
 build agentdrv
-for b in capprobe capbench wake cryptobench hidtest shot agentdrv; do echo "$b: $(lipo -info $b | sed 's/.*: //')"; done
+# proc_info.h / libproc.h aren't in the iOS SDK; the macOS SDK's copies match the kernel ABI
+MACSDK=$(xcrun -sdk macosx --show-sdk-path)
+rm -rf compat && mkdir -p compat/sys compat/net
+for h in libproc.h sys/proc_info.h sys/kern_control.h net/route.h; do cp "$MACSDK/usr/include/$h" "compat/$h"; done
+build front -framework CoreFoundation -Icompat
+for b in capprobe capbench wake cryptobench hidtest shot agentdrv front; do echo "$b: $(lipo -info $b | sed 's/.*: //')"; done
 REMOTE
   mkdir -p "$HERE/bin"
   for p in "${PROBES[@]}"; do

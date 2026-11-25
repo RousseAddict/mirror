@@ -21,7 +21,7 @@ When the **Host** toggle is off, *all* of these hold, and the app **shows that i
 | G3 | It doesn't come back after a reboot | the session flag lives in `/var/run` (cleared at boot); the persist flag only exists with "Keep on after restart" |
 | G4 | Nothing listens | `mirrorctl off` checks ports 5959/5960; **the app re-checks them itself** (`mb_port_open`) |
 | G5 | Not discoverable | `mirrord` unregisters Bonjour on its way out |
-| G6 | No injected code acts | iOS 12 agent is passive: it only connects out to `mirrord` with a token that exists only while `mirrord` runs (no listener of its own) |
+| G6 | No injected code acts | The agent (SpringBoard input role on iOS ≥ 7, text role in every UIKit app) is passive: it only connects **out** to `mirrord`'s loopback ports, which exist only while `mirrord` runs; it never listens |
 
 The app line: **"Host OFF ✓ verified 17:55"** with "No process · flag down · port closed".
 If a check fails it says "⚠️ NOT verified OFF: use Force stop".
@@ -70,19 +70,27 @@ Re-verify the hash and copy, create `/var/run/mirror/enabled` (plus `persist` wi
 after restart"), then wait ≤ 8 s for ports 5960 and 5959. If they don't come up, lower the flags
 and report "restart once" (job not active) or "see mirrord.log" (job active).
 
-### 2.5 `mirrorctl off` (the toggle; one tap, never asks anything)
+### 2.5 `mirrorctl off` (the toggle; one tap, never asks anything, never blocks)
 1. Unlink both flags, so launchd stops considering the job.
-2. Local API `shutdown`: BYE to clients, Bonjour goodbye, close listeners, delete the control
-   and agent tokens.
-3. Wait, then SIGKILL any straggler.
-4. Verify and print `ok off verified process= flag= port= api=`.
+2. Local API `shutdown` (connect timeout 1.5 s): BYE to clients, Bonjour goodbye, close
+   listeners, delete the control and agent tokens. Wait ≤ 3 s for the ports, only if it replied.
+3. SIGKILL any straggler: by process scan, or by `mirrord.pid` where the sandbox hides the
+   process list (iOS 6). If it still lives, raise `/var/run/mirror/reap`: the **reaper** job
+   (`rousseaddict.mirror.reaper`, `mirrord --reap`, run unsandboxed by launchd) SIGKILLs every
+   mirrord and lowers the flags. Waits are time-boxed (≤ 4 s).
+4. Verify and print `ok off verified process= flag= port= api=`. Port probes use a 400 ms
+   connect timeout, and **no answer counts as open** (a hung daemon is not "off").
+   Measured with a frozen daemon (KS-4): 4–5 s to `ok off verified` on the 4S.
 
 The app then runs its own port check and `status` (G1, G2, G4).
 
 ### 2.6 Daemon self-protection
 Every second `mirrord` checks that a flag still exists and that the app bundle's `mirrord`
-still exists. Two misses → stop (and lower the flags if the app was deleted). The same two
-checks run at start, before any socket opens.
+still exists. Two misses → stop. If the bundle is gone: when `bundle.path` now names another
+existing bundle (app updated and set up again), it exits **keeping** the flags so launchd starts
+the new binary (D-28); otherwise (app deleted, or updated without setup) it lowers the flags.
+The same checks run at start, before any socket opens. Measured: delete while ON → stopped 2 s
+later (KS-5); update + immediate setup + ON → "handing over", still ON.
 
 ### 2.7 Force stop and removal
 - **Force stop** (root password, independent of every mirror binary): `launchctl unload` +
@@ -151,8 +159,9 @@ Host tab.
 | KS-1 | 4S, 5s | launchd basics: `/var/run` jobs, `unload`, plist delete, `KeepAlive.PathState` | ✅ both ([spikes/KS-1.md](spikes/KS-1.md), [spikes/IOS12-5s.md](spikes/IOS12-5s.md)); plist delete alone doesn't stop a job |
 | KS-2 | 4S, 5s | setuid `mirrorctl` spawned from the app | ✅ iOS 6: euid 0, writes root files, **but can't see/load launchd jobs** (container sandbox by path) → D-21. ✅ iOS 12 with the `no-sandbox` entitlement (D-22): spawn, launchd, all OK |
 | KS-3 | 4S ↔ 5s | Toggle OFF during a live session | ✅ both directions: session ends, OFF verified; on iOS 12 even when the OFF tap comes *through* the session |
-| KS-4 | 4S | `kill -STOP mirrord`, then OFF | not run yet (the SIGKILL path exists) |
-| KS-5 | 4S | Delete the app while ON | not run yet; start-time and loop self-checks implemented |
+| KS-4 | 4S | `kill -STOP mirrord`, then OFF | ❌→✅ first run **hung** (blocking connects); now 4–5 s via pid-file kill or the reaper job ([spikes/P3-text.md](spikes/P3-text.md) §5) |
+| KS-5 | 4S | Delete the app while ON | ✅ stopped 2 s later, flags lowered, not restarted |
+| KS-9 | 5s | Update the app while ON, then setup + ON within 2 s | ❌→✅ old daemon lowered the new flag; fixed by the hand-over (D-28) |
 | KS-6 | 5s | Agent loaded, `mirrord` stopped | ✅ by design and observed: token deleted → the agent idles |
 | KS-7 | 4S | **Reboot after setup** | ✅ job auto-loaded, `mirrord` ran once (marker), flag down, nothing listening; toggle ON works |
 | KS-8 | 5s | **Programmatic UISwitch updates** | ❌→✅ iOS 12 fired `.valueChanged` (host turned itself off); fixed with `setSwitch()` |

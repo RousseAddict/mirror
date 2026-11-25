@@ -40,6 +40,8 @@ static IOHIDEventSystemClientRef g_hid;
 static void (*pUndim)(void);
 static mach_port_t (*pSBPort)(void);
 static void (*pLockStatus)(mach_port_t, unsigned char *, unsigned char *);
+static CFStringRef (*pFrontID)(void);
+static Boolean (*pPidForID)(CFStringRef, pid_t *);
 static pthread_mutex_t g_hid_mu = PTHREAD_MUTEX_INITIALIZER;
 
 static int hid_init(void) {
@@ -59,6 +61,8 @@ static int hid_init(void) {
         pUndim = dlsym(sbs, "SBSUndimScreen");
         pSBPort = dlsym(sbs, "SBSSpringBoardServerPort");
         pLockStatus = dlsym(sbs, "SBGetScreenLockStatus");
+        pFrontID = dlsym(sbs, "SBSCopyFrontmostApplicationDisplayIdentifier");
+        pPidForID = dlsym(sbs, "SBSProcessIDForDisplayIdentifier");
     }
     return g_hid ? 0 : -1;
 }
@@ -140,6 +144,38 @@ static void *agent_accept(void *arg) {
         mlog("agent connected (SpringBoard)");
     }
     return NULL;
+}
+
+// Frontmost app pid: > 0 an app, 0 the home screen (SpringBoard), -1 unknown.
+// iOS 6: SpringBoardServices from this root daemon works. iOS 12: it returns nothing here (no
+// entitlement), so the SpringBoard agent answers "f" with "F <pid>" (0 = home screen).
+int in_front_pid(void) {
+    if (g_ios6) {
+        if (!pFrontID) return -1;
+        CFStringRef id = pFrontID();
+        if (!id) return 0;
+        pid_t pid = 0;
+        Boolean ok = pPidForID && pPidForID(id, &pid);
+        CFRelease(id);
+        return ok && pid > 0 ? (int)pid : -1;
+    }
+    int pid = -1;
+    pthread_mutex_lock(&g_ag_mu);
+    if (g_agent_fd >= 0 && send(g_agent_fd, "f\n", 2, 0) == 2) {
+        struct timeval tv = {0, 500 * 1000};
+        setsockopt(g_agent_fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+        char b[32] = "";
+        size_t have = 0;
+        while (have < sizeof b - 1 && !strchr(b, '\n')) {
+            ssize_t n = recv(g_agent_fd, b + have, sizeof b - 1 - have, 0);
+            if (n <= 0) break;
+            have += (size_t)n;
+            b[have] = 0;
+        }
+        if (sscanf(b, "F %d", &pid) != 1) pid = -1;
+    }
+    pthread_mutex_unlock(&g_ag_mu);
+    return pid;
 }
 
 int in_agent_connected(void) {

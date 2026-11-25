@@ -19,6 +19,7 @@
 | Q13 | Notify the host on **every** connection, including unattended ones? Audit log retention? | Yes, notify every time; keep 500 entries. | D-13 |
 | Q14 | Should opening a saved host on the client require a passcode (in case the client device is lost)? | Optional setting, off by default. | client UX |
 | Q15 | Has the vendored OpenSSL 3.4.6 (podcold/vpnold) already passed the org security scan? | If not, scan it before Phase 1 relies on it. | org policy |
+| Q26 | **Phase 4 devices:** can you enable SSH (OpenSSH from Cydia, root password) on the iPhone 5 (iOS 7) and iPad mini (iOS 8), and tell me their IPs? On the LAN I only found one iOS device (192.168.0.79) with no SSH. | Needed for every iOS 7/8 host check; client-only checks need just the IPA installed. | Phase 4 |
 | Q24 | Offer a **`.deb`** too (app in `/Applications`, postinst loads the job → no restart on iOS 6, no entitlement tricks)? | Later, with the Cydia listing; IPAs stay primary (D-9). | D-9, D-21 |
 
 ## B. Technical unknowns → spikes
@@ -33,7 +34,7 @@
 | ~~Can a minimal SpringBoard agent inject input on iOS 12?~~ **Answered (INP-2b):** yes, the Home press wakes the screen and swipes are delivered | iOS 12 input backend | INP-2b ✅ |
 | ~~How do we unlock (no passcode) on iOS 12 remotely?~~ **Answered (INP-8c):** the agent dismisses the cover sheet (`-[SBCoverSheetPresentationManager setCoverSheetPresented:NO animated:YES withCompletion:nil]`) → `isUILocked` = NO, home screen shown | Session start on iOS 12 | INP-8c ✅ |
 | With a passcode: does cover sheet → keypad taps unlock cleanly? | Session start on passcode devices | INP-8d |
-| Does `SBSUndimScreen` / an IOHID Home press wake a **fully off** iOS 6 screen? (earlier "no" was a measurement bug) | Session start | INP-8b |
+| ~~Does `SBSUndimScreen` wake a **fully off** iOS 6 screen?~~ **Answered (P3-text):** yes, a new session wakes the 4S from Lock-button-off to the lock screen | Session start | INP-8b ✅ |
 | GSEvent struct layout on 5.1.1; does the emulator behave like hardware? | iOS 5 host feasibility | INP-4, CAP-1 on emulator |
 | What happens to capture with the screen off, locked or on the passcode screen; how to wake and keep awake | Session start/keep-alive design | CAP-5, INP-8 |
 | Secure content (password fields, video, GL games) on each version | Black regions, UI warnings | CAP-5 |

@@ -112,7 +112,12 @@ static int grab(void *ctx, const uint8_t **px, size_t *stride) {
     return 0;
 }
 static volatile int g_inputs;
-static void input(void *ctx, uint8_t type, const uint8_t *p, uint32_t n) { (void)ctx; (void)p; (void)n; if (type == M_TOUCH) g_inputs++; }
+static char g_text[64];
+static void input(void *ctx, uint8_t type, const uint8_t *p, uint32_t n) {
+    (void)ctx;
+    if (type == M_TOUCH) g_inputs++;
+    if (type == M_TEXT && n < sizeof g_text) { memcpy(g_text, p, n); g_text[n] = 0; }
+}
 
 static void *serve_loop(void *arg) {
     hostctx *hc = arg;
@@ -147,6 +152,20 @@ static void on_frame(void *ctx, const uint8_t *fb, int w, int h, size_t st, int 
     (void)fb; (void)w; (void)h; (void)st; (void)dx; (void)dy; (void)dw; (void)dh;
 }
 
+static void *disconnect_later(void *a) {   // ends a session after more than one ping interval
+    usleep((M_PING_MS + 700) * 1000);
+    mclient_disconnect((mclient *)a);
+    return NULL;
+}
+
+static mhost *g_rh;
+static int g_revoked;
+static void *revoke_later(void *a) {
+    usleep(300 * 1000);
+    g_revoked = mhost_revoke(g_rh, (const char *)a);
+    return NULL;
+}
+
 static void test_e2e(void) {
     printf("loopback sessions\n");
     char hd[] = "/tmp/mirror-test-host-XXXXXX", cd[] = "/tmp/mirror-test-client-XXXXXX";
@@ -173,15 +192,30 @@ static void test_e2e(void) {
     g_frames = 0;
     mclient_touch(c, M_PHASE_DOWN, 0.5, 0.5);
     mclient_touch(c, M_PHASE_UP, 0.5, 0.5);
+    mclient_text(c, "h\xc3\xa9llo\b\n", 8);   // UTF-8 é + backspace + return
     mclient_run(c, &cb);
     CHECK(g_frames >= 3, "frames received (%d)", g_frames);
     CHECK(g_inputs == 2, "touches delivered (%d)", (int)g_inputs);
+    CHECK(!strcmp(g_text, "h\xc3\xa9llo\b\n"), "text delivered byte-exact");
+    {
+        int rtt = 0;
+        uint64_t rx = 0;
+        mclient_stats(c, &rtt, &rx);
+        CHECK(rx > 0, "stats: %llu bytes received", (unsigned long long)rx);
+    }
 
     uint8_t fp[32];
     CHECK(!mclient_saved_fp(c, mhost_id(hc.h), fp) && !memcmp(fp, mhost_fp(hc.h), 32), "host saved + pinned");
     CHECK(mclient_connect(c, "127.0.0.1", port, M_AUTH_TRUSTED, NULL, 0, fp, &g, err, sizeof err) == 0, "trusted reconnect, no secret");
-    mclient_disconnect(c);
-    mclient_run(c, NULL);
+    {
+        pthread_t t;
+        pthread_create(&t, NULL, disconnect_later, c);
+        mclient_run(c, NULL);
+        pthread_join(t, NULL);
+        int rtt = -1;
+        mclient_stats(c, &rtt, NULL);
+        CHECK(rtt >= 0 && rtt < 1000, "ping round trip measured (%d ms)", rtt);
+    }
     CHECK(mclient_connect(c, "127.0.0.1", port, M_AUTH_PIN, pin, 0, NULL, &g, err, sizeof err) == M_E_WINDOW, "PIN window closes after one pairing");
 
     char pw[16];
@@ -197,7 +231,17 @@ static void test_e2e(void) {
     CHECK(mhost_revoke(hc.h, "00000000") == 0, "revoke non-match");
     char hx[65];
     mhex(mclient_fp(c), 32, hx);
-    CHECK(mhost_revoke(hc.h, hx) == 1, "revoke client");
+    {   // revoke while the device is connected: its live session ends at once
+        CHECK(mclient_connect(c, "127.0.0.1", port, M_AUTH_TRUSTED, NULL, 0, fp, &g, err, sizeof err) == 0, "trusted session before revoke");
+        g_rh = hc.h;
+        pthread_t t;
+        pthread_create(&t, NULL, revoke_later, hx);
+        uint64_t t0 = mnow_ms();
+        mclient_run(c, NULL);
+        pthread_join(t, NULL);
+        CHECK(mnow_ms() - t0 < 2000, "revoke ended the live session (%llu ms)", (unsigned long long)(mnow_ms() - t0));
+        CHECK(g_revoked == 1, "revoke client");
+    }
     CHECK(mclient_connect(c, "127.0.0.1", port, M_AUTH_TRUSTED, NULL, 0, fp, &g, err, sizeof err) == M_E_UNKNOWN, "revoked client refused");
 
     hc.stop = 1;

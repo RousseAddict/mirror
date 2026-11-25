@@ -35,6 +35,9 @@ void mclient_touch(mclient *c, int phase, double x, double y);   // x, y in 0..1
 void mclient_button(mclient *c, int code);
 void mclient_intent(mclient *c, int code);
 void mclient_keyframe(mclient *c);
+void mclient_text(mclient *c, const char *utf8, size_t len);    // ≤ M_TEXT_MAX bytes per call
+// Live numbers for a stats overlay: last ping round trip (-1 unknown), bytes received so far.
+void mclient_stats(mclient *c, int *rtt_ms, uint64_t *rx_bytes);
 void mclient_disconnect(mclient *c);
 
 // saved hosts: lines "host_id fp_hex port addr name\n"

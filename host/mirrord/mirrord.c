@@ -20,6 +20,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/sysctl.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 #include <CoreFoundation/CoreFoundation.h>
@@ -101,6 +102,7 @@ static void io_input(void *ctx, uint8_t type, const uint8_t *p, uint32_t n) {
         in_touch(p[0], ((p[1] << 8) | p[2]) / 65535.0, ((p[3] << 8) | p[4]) / 65535.0);
     else if (type == M_BUTTON && n >= 1) in_button(p[0]);
     else if (type == M_INTENT && n >= 1) in_intent(p[0]);
+    else if (type == M_TEXT) tx_text(p, n);
 }
 
 static void io_session(void *ctx, int on, const char *client, int role) {
@@ -244,7 +246,58 @@ static void raise_memory_limit(void) {
 }
 
 
+// --reap (launchd job rousseaddict.mirror.reaper, gated by /var/run/mirror/reap): SIGKILL every
+// other mirrord, lower the flags, exit. For a hung daemon the sandboxed helper can't kill (iOS 6).
+static int reap(void) {
+    int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0};
+    size_t len = 0;
+    int killed = 0;
+    if (!sysctl(mib, 3, NULL, &len, NULL, 0)) {
+        struct kinfo_proc *kp = malloc(len);
+        if (kp && !sysctl(mib, 3, kp, &len, NULL, 0))
+            for (size_t i = 0; i < len / sizeof *kp; i++)
+                if (!strcmp(kp[i].kp_proc.p_comm, "mirrord") && kp[i].kp_proc.p_pid != getpid()) {
+                    kill(kp[i].kp_proc.p_pid, SIGKILL);
+                    killed++;
+                }
+        free(kp);
+    }
+    unlink("/var/run/mirror/enabled");
+    unlink("/var/run/mirror/reap");
+    char p[600];
+    snprintf(p, sizeof p, "%s/persist", g_data);
+    unlink(p);
+    FILE *f = fopen("/var/root/Library/MirrorHost/mirrord.log", "a");
+    if (f) { fprintf(f, "reaper: killed %d mirrord\n", killed); fclose(f); }
+    return 0;
+}
+
+// launchd started us unsandboxed, so we can load the reaper job ourselves: the app's helper can't
+// on iOS 6 (container sandbox), and this saves a restart after setup or an update.
+static void ensure_reaper(void) {
+    static const char *pl = "/Library/LaunchDaemons/rousseaddict.mirror.reaper.plist";
+    if (access(pl, F_OK)) return;
+    extern char **environ;
+    char *ls[] = {"launchctl", "list", "rousseaddict.mirror.reaper", NULL};
+    char *ld[] = {"launchctl", "load", (char *)pl, NULL};
+    for (int pass = 0; pass < 2; pass++) {
+        pid_t pid;
+        posix_spawn_file_actions_t fa;
+        posix_spawn_file_actions_init(&fa);
+        posix_spawn_file_actions_addopen(&fa, 1, "/dev/null", O_WRONLY, 0);
+        posix_spawn_file_actions_addopen(&fa, 2, "/dev/null", O_WRONLY, 0);
+        int e = posix_spawn(&pid, "/bin/launchctl", &fa, NULL, pass ? ld : ls, environ);
+        posix_spawn_file_actions_destroy(&fa);
+        if (e) return;
+        int st = 0;
+        waitpid(pid, &st, 0);
+        if (!pass && WIFEXITED(st) && WEXITSTATUS(st) == 0) return;   // already loaded
+        if (pass) mlog("reaper job loaded");
+    }
+}
+
 int main(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) if (!strcmp(argv[i], "--reap")) return reap();
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--data") && i + 1 < argc) snprintf(g_data, sizeof g_data, "%s", argv[++i]);
         else if (!strcmp(argv[i], "--port") && i + 1 < argc) g_port = atoi(argv[++i]);
@@ -264,6 +317,7 @@ int main(int argc, char **argv) {
     g_log = fopen(lp, "a");
 
     if (!g_fg) {
+        ensure_reaper();
         // launchd ran us, so the job is loaded in this boot. Record it: mirrorctl called from the app
         // can't ask launchd (the container sandbox hides the job list, see docs/spikes/P3-app-host.md).
         struct timeval bt = {0, 0};
@@ -298,6 +352,10 @@ int main(int argc, char **argv) {
             return 0;
         }
     }
+    char pidp[600];
+    snprintf(pidp, sizeof pidp, "%s/mirrord.pid", g_data);
+    FILE *pf = fopen(pidp, "w");
+    if (pf) { fprintf(pf, "%d\n", (int)getpid()); fclose(pf); }
     device_facts();
     mlog("mirrord starting: %s %s \"%s\" pid=%d", g_model, g_os, g_name, getpid());
     raise_memory_limit();
@@ -307,6 +365,7 @@ int main(int argc, char **argv) {
     if (!g_host) { mlog("cannot open host state"); return 1; }
     if (cap_init(&g_w, &g_h)) { mlog("capture init failed"); return 1; }
     in_init("/var/mobile/Library/MirrorHost/agent.token");
+    tx_init();
     g_io = (mhost_io){NULL, g_w, g_h, g_fps, g_model, g_os, io_grab, io_input, io_session};
 
     g_lfd = mnet_listen(g_port, 0);
@@ -338,10 +397,20 @@ int main(int argc, char **argv) {
         if (g_fg) continue;
         int gone = 0;
         if (access("/var/run/mirror/enabled", F_OK) && access(flag_persist, F_OK)) gone = 1;
-        if (bundle_bin[0] && access(bundle_bin, F_OK)) gone = 2;
+        if (bundle_bin[0] && access(bundle_bin, F_OK)) {
+            // App updated and set up again: bundle.path names a new, existing bundle. Exit WITHOUT
+            // lowering the flags; launchd restarts us from the freshly installed binary. Otherwise
+            // (app deleted, or updated but not set up yet) lower the flags: the host goes off.
+            char cur[1100] = "", b[1024] = "";
+            FILE *cf = fopen(bundle_conf, "r");
+            if (cf) { if (fgets(b, sizeof b, cf)) { b[strcspn(b, "\n")] = 0; snprintf(cur, sizeof cur, "%s/mirrord", b); } fclose(cf); }
+            gone = cur[0] && strcmp(cur, bundle_bin) && !access(cur, F_OK) ? 3 : 2;
+        }
         missing = gone ? missing + 1 : 0;
         if (missing >= 2) {
-            if (gone == 2) {
+            if (gone == 3) {
+                mlog("app updated: handing over to the new binary (launchd restarts it)");
+            } else if (gone == 2) {
                 unlink("/var/run/mirror/enabled");
                 unlink(flag_persist);
                 mlog("app bundle gone (%s): flags lowered, stopping", bundle_bin);
@@ -359,10 +428,12 @@ int main(int argc, char **argv) {
     shutdown(g_afd, SHUT_RDWR);
     close(g_afd);
     in_shutdown();
+    tx_shutdown();
     for (int i = 0; i < 30 && mhost_sessions(g_host) > 0; i++) usleep(100000);
     char p[600];
     snprintf(p, sizeof p, "%s/control.token", g_data);
     unlink(p);
+    unlink(pidp);
     mlog("stopped");
     return 0;
 }

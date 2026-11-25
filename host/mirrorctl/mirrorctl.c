@@ -24,6 +24,7 @@
 #include <fcntl.h>
 #include <libgen.h>
 #include <mach-o/dyld.h>
+#include <poll.h>
 #include <signal.h>
 #include <spawn.h>
 #include <stdio.h>
@@ -31,6 +32,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <sys/sysctl.h>
 #include <sys/wait.h>
 #include <netinet/in.h>
@@ -45,6 +47,12 @@
 #define FLAG_PERSIST DATA "/persist"
 #define BUNDLE_CONF DATA "/bundle.path"
 #define JOB_MARK DATA "/job.boot"   /* written by mirrord when launchd starts it */
+#define PID_FILE DATA "/mirrord.pid"
+// Reaper: a second launchd job that SIGKILLs a hung mirrord when this helper can't (iOS 6: the
+// container sandbox hides other processes and may deny the signal). launchd runs it, unsandboxed.
+#define REAP_LABEL "rousseaddict.mirror.reaper"
+#define REAP_PLIST "/Library/LaunchDaemons/" REAP_LABEL ".plist"
+#define FLAG_REAP FLAG_DIR "/reap"
 #define RUNBIN_DIR "/usr/local/libexec/mirror"
 #define RUNBIN RUNBIN_DIR "/mirrord"
 #define SUB_DIR "/Library/MobileSubstrate/DynamicLibraries"
@@ -76,7 +84,28 @@ static int bundle_dir(void) {
     return 0;
 }
 
+// pid from mirrord's pid file if that process still exists (kill(pid,0): EPERM also means it does)
+static int pidfile_alive(pid_t *pid) {
+    FILE *f = fopen(DATA "/mirrord.pid", "r");
+    int p = 0;
+    if (f) { if (fscanf(f, "%d", &p) != 1) p = 0; fclose(f); }
+    if (p <= 1) return 0;
+    *pid = p;
+    return kill(p, 0) == 0 || errno == EPERM;
+}
+
+static int find_mirrord_sysctl(pid_t *out, int max);
+// mirrord pids; falls back to the pid file where the sandbox hides the process list (iOS 6)
 static int find_mirrord(pid_t *out, int max) {
+    int n = find_mirrord_sysctl(out, max);
+    if (n >= 0) return n;
+    pid_t p;
+    if (!pidfile_alive(&p)) return 0;
+    out[0] = p;
+    return 1;
+}
+
+static int find_mirrord_sysctl(pid_t *out, int max) {
     int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0};
     size_t len = 0;
     if (sysctl(mib, 3, NULL, &len, NULL, 0)) return -1;  // -1: can't tell (sandbox)
@@ -89,17 +118,35 @@ static int find_mirrord(pid_t *out, int max) {
     return n;
 }
 
-static int port_open(int port) {
+// loopback connect with a timeout: fd >= 0 connected, -1 refused, -2 no answer (hung listener)
+static int connect_to(int port, int timeout_ms) {
     int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return -1;
     struct sockaddr_in a;
     memset(&a, 0, sizeof a);
     a.sin_len = sizeof a;
     a.sin_family = AF_INET;
     a.sin_port = htons((uint16_t)port);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    int ok = connect(fd, (struct sockaddr *)&a, sizeof a) == 0;
-    close(fd);
-    return ok;
+    int fl = fcntl(fd, F_GETFL, 0);
+    fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+    if (connect(fd, (struct sockaddr *)&a, sizeof a) == 0) { fcntl(fd, F_SETFL, fl); return fd; }
+    if (errno != EINPROGRESS) { close(fd); return -1; }
+    struct pollfd p = {fd, POLLOUT, 0};
+    if (poll(&p, 1, timeout_ms) != 1) { close(fd); return -2; }   // a frozen daemon's full backlog
+    int err = 0;
+    socklen_t el = sizeof err;
+    getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &el);
+    if (err) { close(fd); return -1; }
+    fcntl(fd, F_SETFL, fl);
+    return fd;
+}
+
+// "something holds the port": connected, or no answer at all (counts as NOT off)
+static int port_open(int port) {
+    int fd = connect_to(port, 400);
+    if (fd >= 0) close(fd);
+    return fd != -1;
 }
 
 static int read_token(char tok[65]) {
@@ -116,16 +163,11 @@ static int api(const char *cmd, char *out, size_t cap) {
     char tok[65], line[256];
     out[0] = 0;
     if (read_token(tok)) return -1;
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    struct sockaddr_in a;
-    memset(&a, 0, sizeof a);
-    a.sin_len = sizeof a;
-    a.sin_family = AF_INET;
-    a.sin_port = htons(M_LOCAL_PORT);
-    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int fd = connect_to(M_LOCAL_PORT, 1500);
+    if (fd < 0) return -1;
     struct timeval tv = {3, 0};
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
-    if (connect(fd, (struct sockaddr *)&a, sizeof a)) { close(fd); return -1; }
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
     snprintf(line, sizeof line, "%s %s\n", tok, cmd);
     send(fd, line, strlen(line), 0);
     size_t n = 0;
@@ -226,6 +268,19 @@ static const char *job_plist_text(void) {
            "</dict></plist>\n";
 }
 
+static const char *reap_plist_text(void) {
+    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+           "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+           "<plist version=\"1.0\"><dict>\n"
+           "  <key>Label</key><string>" REAP_LABEL "</string>\n"
+           "  <key>ProgramArguments</key><array><string>" RUNBIN "</string><string>--reap</string></array>\n"
+           "  <key>RunAtLoad</key><false/>\n"
+           "  <key>KeepAlive</key><dict><key>PathState</key><dict><key>" FLAG_REAP "</key><true/></dict></dict>\n"
+           "  <key>ThrottleInterval</key><integer>1</integer>\n"
+           "  <key>EnvironmentVariables</key><dict><key>DISABLE_TWEAKS</key><string>1</string></dict>\n"
+           "</dict></plist>\n";
+}
+
 static int job_listed(void) {   // only meaningful outside the app sandbox (SSH / postinst)
     char *argv[] = {"launchctl", "list", LABEL, NULL};
     return run("/bin/launchctl", argv) == 0;
@@ -279,6 +334,13 @@ static int same_text(const char *path, const char *text) {
 
 static int cmd_install(void) {
     if (install_binary()) return 1;
+    // the reaper job (loaded where possible; otherwise at the next boot, like the main job)
+    if (!same_text(REAP_PLIST, reap_plist_text())) {
+        write_text(REAP_PLIST, reap_plist_text(), 0644);
+        char *ru[] = {"launchctl", "unload", REAP_PLIST, NULL}, *rl[] = {"launchctl", "load", REAP_PLIST, NULL};
+        run("/bin/launchctl", ru);
+        run("/bin/launchctl", rl);
+    }
     const char *text = job_plist_text();
     if (same_text(JOB_PLIST, text) && job_active()) { printf("ok installed and active\n"); return 0; }
     if (write_text(JOB_PLIST, text, 0644)) { printf("err cannot write " JOB_PLIST "\n"); return 1; }
@@ -317,13 +379,34 @@ static int cmd_off(void) {
     unlink(FLAG_RUN);         // launchd stops considering the job (PathState false)
     unlink(FLAG_PERSIST);
     char out[256];
-    api("shutdown", out, sizeof out);   // graceful: BYE to clients, Bonjour goodbye
-    for (int i = 0; i < 30 && (port_open(M_PORT) || port_open(M_LOCAL_PORT)); i++) usleep(100000);
+    // graceful: BYE to clients, Bonjour goodbye. No "ok" back = hung or gone: skip the wait.
+    int graceful = api("shutdown", out, sizeof out) == 0 && !strncmp(out, "ok", 2);
+    struct timeval t0, t;
+    gettimeofday(&t0, NULL);
+    while (graceful && (port_open(M_PORT) || port_open(M_LOCAL_PORT))) {
+        gettimeofday(&t, NULL);
+        if ((t.tv_sec - t0.tv_sec) * 1000 + (t.tv_usec - t0.tv_usec) / 1000 > 3000) break;
+        usleep(100000);
+    }
     pid_t pids[8];
     int n = find_mirrord(pids, 8);
-    for (int i = 0; i < n; i++) kill(pids[i], SIGKILL);  // stragglers (best effort; may be denied in the sandbox)
+    for (int i = 0; i < n; i++) kill(pids[i], SIGKILL);  // stragglers (may be denied in the iOS 6 sandbox)
     if (n > 0) usleep(300000);
     n = find_mirrord(pids, 8);
+    if (n > 0 || port_open(M_PORT) || port_open(M_LOCAL_PORT)) {
+        // still there (hung, or not ours to signal): ask launchd's reaper job to SIGKILL it
+        mkdir(FLAG_DIR, 0755);
+        write_text(FLAG_REAP, "1\n", 0644);
+        gettimeofday(&t0, NULL);
+        for (;;) {   // ≤ 4 s: a hung listener makes each probe cost its timeout
+            usleep(150000);
+            n = find_mirrord(pids, 8);
+            if (n <= 0 && !port_open(M_PORT) && !port_open(M_LOCAL_PORT)) break;
+            gettimeofday(&t, NULL);
+            if ((t.tv_sec - t0.tv_sec) * 1000 + (t.tv_usec - t0.tv_usec) / 1000 > 4000) break;
+        }
+        unlink(FLAG_REAP);
+    }
     int ok = n <= 0 && !exists(FLAG_RUN) && !exists(FLAG_PERSIST) && !port_open(M_PORT) && !port_open(M_LOCAL_PORT);
     printf("%s process=%d flag=%d port=%d api=%d\n", ok ? "ok off verified" : "err still running", n,
            exists(FLAG_RUN) || exists(FLAG_PERSIST), port_open(M_PORT), port_open(M_LOCAL_PORT));
@@ -361,6 +444,9 @@ int main(int argc, char **argv) {
         char *argv2[] = {"launchctl", "unload", JOB_PLIST, NULL};
         run("/bin/launchctl", argv2);
         unlink(JOB_PLIST);
+        char *argv3[] = {"launchctl", "unload", REAP_PLIST, NULL};
+        run("/bin/launchctl", argv3);
+        unlink(REAP_PLIST);
         unlink(RUNBIN);
         unlink(BUNDLE_CONF);
         unlink(JOB_MARK);

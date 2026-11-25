@@ -51,6 +51,30 @@ static void panel_size(int *w, int *h) {
     else { *w = 640; *h = 960; }
 }
 
+static int g_global, g_black_run, g_flipped;
+
+// iOS 6 renders only into a global surface; iOS 12 wants a private one (measured). iOS 7-11 are
+// unmeasured: start private and flip once to global if frames stay black (cap_grab).
+static int make_surface(int global) {
+    CFMutableDictionaryRef d = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks,
+                                                         &kCFTypeDictionaryValueCallBacks);
+    set_int(d, "IOSurfaceBytesPerElement", 4);
+    set_int(d, "IOSurfaceBytesPerRow", g_w * 4);
+    set_int(d, "IOSurfaceWidth", g_w);
+    set_int(d, "IOSurfaceHeight", g_h);
+    set_int(d, "IOSurfacePixelFormat", 0x42475241);  // 'BGRA'
+    set_int(d, "IOSurfaceAllocSize", g_w * 4 * g_h);
+    if (global) CFDictionarySetValue(d, CFSTR("IOSurfaceIsGlobal"), kCFBooleanTrue);
+    void *n = pCreate(d);
+    CFRelease(d);
+    if (!n) return -1;
+    if (g_surf) CFRelease(g_surf);
+    g_surf = n;
+    g_global = global;
+    g_bpr = pBpr ? pBpr(g_surf) : (size_t)g_w * 4;
+    return 0;
+}
+
 int cap_init(int *w, int *h) {
     void *s = dlopen("/System/Library/PrivateFrameworks/IOSurface.framework/IOSurface", RTLD_NOW);
     if (!s) s = dlopen("/System/Library/Frameworks/IOSurface.framework/IOSurface", RTLD_NOW);
@@ -64,24 +88,12 @@ int cap_init(int *w, int *h) {
     pCARS = dlsym(qc, "CARenderServerRenderDisplay");
     if (!pCreate || !pLock || !pUnlock || !pBase || !pCARS) return -1;
     panel_size(&g_w, &g_h);
-    CFMutableDictionaryRef d = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks,
-                                                         &kCFTypeDictionaryValueCallBacks);
-    set_int(d, "IOSurfaceBytesPerElement", 4);
-    set_int(d, "IOSurfaceBytesPerRow", g_w * 4);
-    set_int(d, "IOSurfaceWidth", g_w);
-    set_int(d, "IOSurfaceHeight", g_h);
-    set_int(d, "IOSurfacePixelFormat", 0x42475241);  // 'BGRA'
-    set_int(d, "IOSurfaceAllocSize", g_w * 4 * g_h);
-    if (g_ios6) CFDictionarySetValue(d, CFSTR("IOSurfaceIsGlobal"), kCFBooleanTrue);
-    g_surf = pCreate(d);
-    CFRelease(d);
-    if (!g_surf) return -1;
-    g_bpr = pBpr ? pBpr(g_surf) : (size_t)g_w * 4;
+    if (make_surface(g_ios6)) return -1;
     g_copy = malloc(g_bpr * (size_t)g_h);
     if (!g_copy) return -1;
     *w = g_w;
     *h = g_h;
-    mlog("capture: %dx%d, %s surface, bpr %zu", g_w, g_h, g_ios6 ? "global" : "private", g_bpr);
+    mlog("capture: %dx%d, %s surface, bpr %zu", g_w, g_h, g_global ? "global" : "private", g_bpr);
     return 0;
 }
 
@@ -100,6 +112,16 @@ int cap_grab(const uint8_t **px, size_t *stride, int *black) {
             if ((p[0] | p[1] | p[2]) > 0x10) { lit = 1; break; }
         }
     *black = !lit;
+    g_black_run = lit ? 0 : g_black_run + 1;
+    // iOS 7-11 only (CF 800..1499): ~2 s of black despite wakes -> try the other surface type, once
+    if (g_black_run >= 20 && !g_flipped && kCFCoreFoundationVersionNumber >= 800 && kCFCoreFoundationVersionNumber < 1500) {
+        g_flipped = 1;
+        if (make_surface(!g_global) == 0) {
+            uint8_t *nc = realloc(g_copy, g_bpr * (size_t)g_h);   // bpr may differ between types
+            if (nc) g_copy = nc;
+            mlog("capture: frames stay black, switched to a %s surface", g_global ? "global" : "private");
+        }
+    }
     *px = g_copy;
     *stride = g_bpr;
     return 0;

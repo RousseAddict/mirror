@@ -1,6 +1,7 @@
 #include "appbridge.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
@@ -98,7 +99,18 @@ int mb_port_open(int port) {
     a.sin_family = AF_INET;
     a.sin_port = htons((uint16_t)port);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    int ok = connect(fd, (struct sockaddr *)&a, sizeof a) == 0;
+    // non-blocking with a timeout: a hung daemon's full backlog never answers, and that must count
+    // as "still open" (not verified off) instead of blocking the OFF check for ~75 s
+    int fl = fcntl(fd, F_GETFL, 0);
+    fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+    int ok;
+    if (connect(fd, (struct sockaddr *)&a, sizeof a) == 0) ok = 1;
+    else if (errno != EINPROGRESS) ok = 0;
+    else {
+        struct pollfd p = {fd, POLLOUT, 0};
+        if (poll(&p, 1, 400) != 1) ok = 1;
+        else { int err = 0; socklen_t el = sizeof err; getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &el); ok = err == 0; }
+    }
     close(fd);
     return ok;
 }

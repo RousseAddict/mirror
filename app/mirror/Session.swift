@@ -53,6 +53,7 @@ final class Session {
     weak var delegate: SessionDelegate?
     private(set) var width = 0, height = 0, role = 0
     private(set) var hostName = "", hostID = ""
+    private(set) var addr = "", port: Int32 = 0   // for reconnects
 
     private var client: OpaquePointer { return ClientCore.shared.handle! }
 
@@ -60,6 +61,8 @@ final class Session {
     func connect(addr: String, port: Int32, method: Int32, secret: String?, remember: Bool, expectFP: String?,
                  done: @escaping (_ error: String?, _ code: Int32) -> Void) {
         guard ClientCore.shared.handle != nil else { done("client identity unavailable", Int32(M_E_PROTO)); return }
+        self.addr = addr
+        self.port = port
         Session.connectQueue.async {
             var g = mgrant()
             var err = [CChar](repeating: 0, count: 200)
@@ -117,6 +120,20 @@ final class Session {
     func button(_ code: Int32) { mclient_button(client, code) }
     func intent(_ code: Int32) { mclient_intent(client, code) }
     func disconnect() { mclient_disconnect(client) }
+    /// UTF-8 into the host's frontmost app; "\u{8}" deletes backward, "\n" is Return.
+    func text(_ s: String) {
+        var bytes = Array(s.utf8)
+        var i = 0
+        while i < bytes.count {   // ≤ M_TEXT_MAX per message, never splitting a UTF-8 sequence
+            var j = min(i + Int(M_TEXT_MAX), bytes.count)
+            while j < bytes.count && j > i && (bytes[j] & 0xC0) == 0x80 { j -= 1 }
+            bytes.withUnsafeBufferPointer { b in
+                b.baseAddress!.withMemoryRebound(to: CChar.self, capacity: bytes.count) { mclient_text(client, $0 + i, j - i) }
+            }
+            i = j
+        }
+    }
+    func stats(_ rtt: inout Int32, _ rx: inout UInt64) { mclient_stats(client, &rtt, &rx) }
 
     private static func str<T>(_ tuple: inout T) -> String {
         return withUnsafePointer(to: &tuple) {

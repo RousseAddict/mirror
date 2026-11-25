@@ -43,6 +43,7 @@ struct mhost {
     int ntrusted;
     rate_t rate[MAX_RATE];
     mconn *sess[MAX_SESS];
+    uint8_t sess_fp[MAX_SESS][32];   // client key once authenticated (all zero before)
 };
 
 // ---------------------------------------------------------------- files
@@ -277,8 +278,16 @@ int mhost_revoke(mhost *h, const char *prefix) {
         } else i++;
     }
     if (removed) save_trusted(h);
+    // a revoked device loses its live session too, not just future ones
+    int kicked = 0;
+    for (int i = 0; i < MAX_SESS; i++) {
+        if (!h->sess[i]) continue;
+        char hx[65];
+        mhex(h->sess_fp[i], 32, hx);
+        if (!strncasecmp(hx, prefix, pl)) { mconn_close_soon(h->sess[i]); kicked++; }
+    }
     pthread_mutex_unlock(&h->mu);
-    if (removed) mhost_audit(h, "revoked %s (%d)", prefix, removed);
+    if (removed) mhost_audit(h, "revoked %s (%d) sessions ended %d", prefix, removed, kicked);
     return removed;
 }
 
@@ -376,7 +385,7 @@ static int reg_sess(mhost *h, mconn *c, int add) {
     int ok = 0;
     pthread_mutex_lock(&h->mu);
     for (int i = 0; i < MAX_SESS; i++) {
-        if (add && !h->sess[i]) { h->sess[i] = c; ok = 1; break; }
+        if (add && !h->sess[i]) { h->sess[i] = c; memset(h->sess_fp[i], 0, 32); ok = 1; break; }
         if (!add && h->sess[i] == c) { h->sess[i] = NULL; ok = 1; break; }
     }
     pthread_mutex_unlock(&h->mu);
@@ -527,6 +536,9 @@ void mhost_serve(mhost *h, int fd, const mhost_io *io) {
         send_error(c, M_E_PROTO, 0, "bad hello");
         goto done;
     }
+    pthread_mutex_lock(&h->mu);
+    for (int i = 0; i < MAX_SESS; i++) if (h->sess[i] == c) memcpy(h->sess_fp[i], fp_c, 32);
+    pthread_mutex_unlock(&h->mu);
     {
         char sh[10];
         mfp_short(fp_c, sh);
@@ -568,7 +580,7 @@ void mhost_serve(mhost *h, int fd, const mhost_io *io) {
                 io->input(io->ctx, msg.type, msg.data, msg.len);
             }
         }
-        if (now - last_rx > 30000) break;  // client vanished
+        if (now - last_rx > M_HOST_DEAD_MS) break;  // client vanished (it pings every M_PING_MS)
         if (now >= next && credits > 0) {
             const uint8_t *px;
             size_t stride;

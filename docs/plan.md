@@ -195,12 +195,13 @@ host-side intent.
 
 ## Phase 3: the app, client mode + host tab (LAN end-to-end)
 
-> **Status 2026-11-24: done on the 4S (iOS 6) and the 5s (iOS 12)** ([spikes/P3-app-host.md](spikes/P3-app-host.md)).
-> Both IPAs build on SERV2 (`./build.sh app full|client`). Kill switch ON/OFF from the app is
-> verified on both phones (D-21/22). The two phones control each other in both directions
-> (Bonjour, PIN, trusted reconnect, touch, buttons). Not done yet: iPhone 5 / iPad mini as
-> clients (no SSH, Phase 4); revoke/password flows exercised only through `mirrorctl api`;
-> reconnect after a Wi-Fi drop, backpressure, touch p95 (03/S6–S8); keyboard → `TEXT`; pinch/pan.
+> **Status 2026-11-24 (evening): done on the 4S (iOS 6) and the 5s (iOS 12)**
+> ([spikes/P3-app-host.md](spikes/P3-app-host.md), [spikes/P3-text.md](spikes/P3-text.md)).
+> Kill switch (incl. hung daemon, app deleted, app updated), client both directions, remote
+> typing (Unicode), zoom, stats line, auto-reconnect, password login, trusted list, revoke
+> (ends the live session), audit log, all exercised through the app UI on both phones.
+> Open: iPhone 5 / iPad mini as clients (Phase 4, no SSH); a throttled-link backpressure test
+> (no link shaper on the phones); touch latency on an idle 4S radio (warm pings: ~88 ms median).
 
 - New Xcode project from the sibling template (`rousseaddict.mirror`), `IOS6_TARGET` /
   `IOS8_TARGET`, `libmirror` + OpenSSL linked via the bridging header. Follows every iOS 6
@@ -300,13 +301,11 @@ non-jailbreak view-only host on iOS 12 via ReplayKit.
 
 ---
 
-## Immediate next steps (rev. 3, 2026-11-24 after Phase 3)
-1. ✅ Phase 0, Phase 1 (`libmirror`, 1 h fuzz clean), Phase 2a/2b (host engine), Phase 3 core
-   (app on iOS 6 and 12, kill switch verified, client both directions).
-2. **Phase 3 polish:** text entry (INP-6), pinch/pan in the viewer, password login and revoke from
-   the app UI, reconnect after a Wi-Fi drop, latency/backpressure measurements (03/S6–S8).
-3. **Remaining kill-switch spikes:** KS-4 (frozen daemon) and KS-5 (delete the app while ON) on
-   the 4S.
-4. **Phase 4:** needs SSH on the iPhone 5 (iOS 7) and iPad mini (iOS 8): **blocked until you can
-   enable it**.
-5. Decide Q23 (client data location on iOS 12) and Q24 (`.deb` packaging).
+## Immediate next steps (rev. 4, 2026-11-24 evening)
+1. ✅ Phases 0–3 on the 4S and 5s (spikes/README.md).
+2. **Phase 4: blocked on SSH** to the iPhone 5 (iOS 7) and iPad mini (iOS 8): install OpenSSH
+   from Cydia on each (or tell me their IPs if it's already there). Then `DEV_IP=<ip> lab/run.sh
+   push|run` runs the probes; the client-only IPA can be checked without SSH.
+3. Phase 5 (beyond mirroring) needs Q8 (first app adapter).
+4. Small leftovers: a link-shaper backpressure test; INP-8d (passcode unlock) on the 5s if you
+   want to set a temporary passcode; INP-6b (text in apps whose views don't adopt UIKeyInput).

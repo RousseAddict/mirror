@@ -19,12 +19,17 @@ def oid(*parts):
 
 
 files = sorted(f for f in os.listdir(SRC) if not f.startswith("."))
+# app/mirror/icons/: rendered by scripts/build-icons.sh; Xcode copies them flat into the bundle
+ICONS = os.path.join(SRC, "icons")
+if os.path.isdir(ICONS):
+    files += sorted("icons/" + f for f in os.listdir(ICONS) if not f.startswith("."))
 swift = [f for f in files if f.endswith(".swift")]
 csrc = [f for f in files if f.endswith(".c")]
 headers = [f for f in files if f.endswith(".h")]
-res = [f for f in files if f.endswith(".png")]
+res = [f for f in files if f.endswith(".png") or f.endswith(".txt")]
 
-ftype = {".swift": "sourcecode.swift", ".c": "sourcecode.c.c", ".h": "sourcecode.c.h", ".png": "image.png"}
+ftype = {".swift": "sourcecode.swift", ".c": "sourcecode.c.c", ".h": "sourcecode.c.h", ".png": "image.png",
+         ".txt": "text"}
 
 P_ROOT, P_MAIN, P_PRODUCTS, P_GROUP = oid("project"), oid("group", "main"), oid("group", "products"), oid("group", NAME)
 T, P_APP = oid("target"), oid("product")
@@ -174,4 +179,4 @@ w(f"\t}};\n\trootObject = {P_ROOT} /* Project object */;\n}}\n")
 os.makedirs(OUT, exist_ok=True)
 with open(os.path.join(OUT, "project.pbxproj"), "w") as fh:
     fh.write("".join(L))
-print(f"wrote {OUT}/project.pbxproj: {len(swift)} swift, {len(csrc)} c, {len(headers)} h, {len(res)} png")
+print(f"wrote {OUT}/project.pbxproj: {len(swift)} swift, {len(csrc)} c, {len(headers)} h, {len(res)} resources")

@@ -11,6 +11,7 @@ Devices:
 
 | Spike | Device | Date | Result | File |
 |---|---|---|---|---|
+| **Phase 3 UI (icons + full-screen viewer)** | 4S + 5s | 2026-11-25 | ✅ Phosphor icons in toolbar, tabs, rows; full screen with floating button on iOS 6 and 12. Fixed on iOS 6: tab icons black (private `setSelectedImage:` answers `respondsToSelector:`), black nav-bar close, cut switch labels; strip button under the floating button. 5 reinstalls, no respring | [P3-ui-icons.md](P3-ui-icons.md) |
 | **Phase 3 round 2 (typing, viewer, reconnect, app flows, KS-4/5)** | 4S + 5s | 2026-11-24 | ✅ Unicode typing via in-app agent (HID keyboard ❌ on iOS 6); zoom; stats; auto-reconnect; password/revoke/audit through the UI; INP-8b ✅; KS-4 hang found and fixed (timeouts + reaper job); KS-5 ✅; update race fixed. 1 respring (5s). Phase 4 ⛔ no SSH | [P3-text.md](P3-text.md) |
 | **Phase 3 app (kill switch + client + host)** | 4S + 5s | 2026-11-24 | ✅ app ON/OFF verified on iOS 6 and 12; 4S reboot → job back idle; client both directions (iOS 6↔12). Found and fixed: container sandbox by path (→ permanent flag-gated job + boot marker), iOS 12 `no-sandbox` entitlement, UISwitch spurious `.valueChanged` (host turned itself off), arm64 SDK 6.0 legacy-UI mode, session-start Home press. 1 reboot (4S), 1 respring (5s) | [P3-app-host.md](P3-app-host.md) |
 | DEV-0 recon | 4S | 2026-11-24 | ✅ setuid OK in bundle; Flipswitch/libstatusbar/RocketBootstrap/SafeMode present; no Activator | [DEV-0-recon.md](DEV-0-recon.md) |

@@ -50,7 +50,10 @@ lipo "$APP/mirror" -replace armv7 "$DD/mirror.armv7" -output "$APP/mirror"
 rm -f "$DD/mirror.armv7"
 PB=/usr/libexec/PlistBuddy
 $PB -c "Set :MinimumOSVersion 6.0" "$APP/Info.plist"
-for kv in "CFBundleIconFile string Icon" "UIPrerenderedIcon bool true" "UIRequiresPersistentWiFi bool true"; do
+# UIViewControllerBasedStatusBarAppearance=false: the full-screen viewer hides the status bar with
+# UIApplication.setStatusBarHidden on every iOS version (iOS 6 has no per-controller appearance).
+for kv in "CFBundleIconFile string Icon" "UIPrerenderedIcon bool true" "UIRequiresPersistentWiFi bool true" \
+          "UIViewControllerBasedStatusBarAppearance bool false"; do
   set -- $kv
   $PB -c "Add :$1 $2 $3" "$APP/Info.plist" 2>/dev/null || $PB -c "Set :$1 $3" "$APP/Info.plist"
 done

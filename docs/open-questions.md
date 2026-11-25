@@ -19,7 +19,10 @@
 | Q13 | Notify the host on **every** connection, including unattended ones? Audit log retention? | Yes, notify every time; keep 500 entries. | D-13 |
 | Q14 | Should opening a saved host on the client require a passcode (in case the client device is lost)? | Optional setting, off by default. | client UX |
 | Q15 | Has the vendored OpenSSL 3.4.6 (podcold/vpnold) already passed the org security scan? | If not, scan it before Phase 1 relies on it. | org policy |
-| Q26 | **Phase 4 devices:** can you enable SSH (OpenSSH from Cydia, root password) on the iPhone 5 (iOS 7) and iPad mini (iOS 8), and tell me their IPs? On the LAN I only found one iOS device (192.168.0.79) with no SSH. | Needed for every iOS 7/8 host check; client-only checks need just the IPA installed. | Phase 4 |
+| Q27 | May the SpringBoard agent carry **narrow hooks** (BBServer publish for notifications, IMDaemon capabilities for sending iMessage)? That relaxes D-3's "no hooks". | Yes, narrow and fail-closed; needed for the notification mirror (the only generic route to Messenger/Onegram on the 4S). | research/05 §8 |
+| Q28 | Should **message and notification content** leave the host by default, or only per host opt-in? (2FA codes, private chats) | Per host opt-in, off by default. | research/05 §8 |
+| Q29 | Does either host phone have an **active SIM**? Is the goal **cellular** calls or specifically **Messenger** calls? | Decides whether call control (research/06 §2) is worth building. | research/06 §6 |
+| Q30 | OK to update the 5s to **iOS 12.5.8** later? It keeps iMessage/FaceTime working after ~Jan 2027 but removes the jailbreak until checkra1n runs again. Until you say yes, the "never install" rule stands. | Decide before Jan 2027. | research/06 §1 |
 | Q24 | Offer a **`.deb`** too (app in `/Applications`, postinst loads the job → no restart on iOS 6, no entitlement tricks)? | Later, with the Cydia listing; IPAs stay primary (D-9). | D-9, D-21 |
 
 ## B. Technical unknowns → spikes
@@ -53,6 +56,7 @@
 
 | # | Question | Answer (2026-11-24) | Recorded in |
 |---|---|---|---|
+| Q26 | Phase 4: host checks on the iPhone 5 (iOS 7) / iPad mini (iOS 8)? | **Skipped** ("ok skip the host part, i'll test the client later"). iOS 7/8 hosts stay untested; the user will try the client IPA on those devices. | plan.md Phase 4 |
 | Q23 | iOS 12: the full app (unsandboxed) and the client-only app keep saved hosts in different places | **Accepted** as is: "i dont see huge problem there it's expected the sandbox things". | D-22 |
 | Q25 | iOS 6 first setup needs one restart before the host toggle works | **Accepted** (same answer). | D-21 |
 | Q1 | Is a jailbroken host with a root background service OK? | "jailbroken is totally ok". Asked for a **kill switch** toggle that guarantees the background service is disabled when off. | D-1, D-2 accepted; D-15 |

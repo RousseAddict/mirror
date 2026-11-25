@@ -17,20 +17,28 @@ final class HostVC: UITableViewController {
     private var applying = false
     // One persistent cell per switch row. Moving a shared UISwitch into a fresh cell on every
     // reload left it detached on iOS 12 (invisible, though the old copy still took taps).
-    private lazy var hostCell = HostVC.switchCell("Allow control of this device", nil, onSwitch)
-    private lazy var persistCell = HostVC.switchCell("Keep on after restart", "Off: the host is off again after a reboot", persistSwitch)
+    private lazy var hostCell = HostVC.switchCell("Allow remote control", nil, onSwitch, Icon.tile("row-hostswitch", Icon.green))
+    private lazy var persistCell = HostVC.switchCell("Keep on after restart", "Off: a reboot turns the host off", persistSwitch,
+                                                     Icon.tile("row-persist", Icon.green))
 
-    private static func switchCell(_ title: String, _ detail: String?, _ sw: UISwitch) -> UITableViewCell {
+    private static func switchCell(_ title: String, _ detail: String?, _ sw: UISwitch, _ icon: UIImage?) -> UITableViewCell {
         let c = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+        c.imageView?.image = icon
         c.textLabel?.backgroundColor = .clear
         c.detailTextLabel?.backgroundColor = .clear
         c.textLabel?.text = title
         c.detailTextLabel?.text = detail
+        // iOS 6: bold 20 pt + its 79 pt switch + the icon leave ~150 pt; shrink rather than cut
+        for l in [c.textLabel, c.detailTextLabel] {
+            l?.adjustsFontSizeToFitWidth = true
+            l?.minimumScaleFactor = 0.7
+        }
         c.accessoryView = sw
         c.selectionStyle = .none
         return c
     }
     private static let persistKey = "mirror.keepOnAfterRestart"
+    private static let notVerified = "NOT verified OFF"
 
     init() { super.init(style: .grouped) }
     // iOS 6's -[UITableViewController initWithStyle:] calls -initWithNibName:bundle: on self; without
@@ -143,7 +151,7 @@ final class HostVC: UITableViewController {
             busy = true
             HostEngine.shared.turnOff { ok, out in   // never asks anything: one tap, always
                 self.busy = false
-                self.verified = ok ? "Host OFF ✓ verified \(HostVC.now())" : "⚠️ NOT verified OFF: use Force stop"
+                self.verified = ok ? "Host OFF ✓ verified \(HostVC.now())" : HostVC.notVerified + ": use Force stop"
                 if !ok { Alert.show("Host may still be running", out, cancel: "OK") }
                 self.refresh()
             }
@@ -229,7 +237,7 @@ final class HostVC: UITableViewController {
             guard i == 1 else { return }
             HostEngine.shared.forceStop(password: pw) { _, _ in
                 HostEngine.shared.turnOff { ok, _ in
-                    self.verified = ok ? "Host OFF ✓ verified \(HostVC.now())" : "⚠️ NOT verified OFF"
+                    self.verified = ok ? "Host OFF ✓ verified \(HostVC.now())" : HostVC.notVerified
                     self.refresh()
                 }
             }
@@ -274,6 +282,9 @@ final class HostVC: UITableViewController {
             setSwitch(onSwitch, st.running)
             return hostCell
         case (0, 1):
+            let agentDown = st.running && !HostEngine.shared.isIOS6 && !st.agentConnected
+            cell.imageView?.image = st.running ? (agentDown ? Icon.tile("row-warn", Icon.red) : Icon.tile("row-on", Icon.green)) :
+                verified.hasPrefix(HostVC.notVerified) ? Icon.tile("row-warn", Icon.red) : Icon.tile("row-off", Icon.grey)
             if st.running {
                 cell.textLabel?.text = st.sessions > 0 ? "ON · \(st.sessions) session(s)" : "ON · waiting"
                 cell.detailTextLabel?.text = "ID \(st.hostID) · key \(st.fp)" + (HostEngine.shared.isIOS6 ? "" : (st.agentConnected ? " · input agent ✓" : " · input agent not connected"))
@@ -285,17 +296,21 @@ final class HostVC: UITableViewController {
         case (0, 2):
             return persistCell
         case (1, 0):
+            cell.imageView?.image = Icon.tile("row-setup", Icon.grey)
             cell.textLabel?.text = !st.setUp ? "Set up host engine…" : st.jobActive ? "Host engine set up ✓" : "Set up · restart once"
             cell.detailTextLabel?.text = !st.setUp ? "Needs the root password once" :
                 st.jobActive ? "Redo after reinstalling" : "The background job activates after one restart"
         case (1, 1):
+            cell.imageView?.image = Icon.tile("row-agent", Icon.grey)
             cell.textLabel?.text = st.agentInstalled ? "Agent installed ✓" : "Agent not installed"
             cell.detailTextLabel?.text = HostEngine.shared.isIOS6 ? "Remote typing; apps load it when they start" :
                 "Touches + remote typing; respring to load"
         case (2, 0):
+            cell.imageView?.image = Icon.tile("row-pair", Icon.purple)
             cell.textLabel?.text = "Pair new device…"
             cell.detailTextLabel?.text = "Shows a 6-digit PIN for 2 minutes"
         case (2, 1):
+            cell.imageView?.image = Icon.tile("row-password", Icon.purple)
             cell.textLabel?.text = "Password…"
             cell.detailTextLabel?.text = st.hasPassword ? "Set: host ID \(st.hostID) + password" : "Not set"
         case (3, _):
@@ -303,16 +318,21 @@ final class HostVC: UITableViewController {
                 cell.textLabel?.text = "None yet"
                 cell.selectionStyle = .none
             } else {
+                cell.imageView?.image = Icon.tile("row-trusted", Icon.blue)
                 cell.textLabel?.text = trusted[row].name
                 cell.detailTextLabel?.text = "key \(trusted[row].short) · tap to revoke"
             }
         case (4, 0):
+            cell.imageView?.image = Icon.tile("row-audit", Icon.grey)
             cell.textLabel?.text = "Audit log"
         case (4, 1):
+            cell.imageView?.image = Icon.tile("row-force", Icon.red)
             cell.textLabel?.text = "Force stop (root password)"
             cell.textLabel?.textColor = .red
         default:
+            cell.imageView?.image = Icon.tile("row-remove", Icon.red)
             cell.textLabel?.text = "Remove host engine"
+            cell.textLabel?.textColor = .red
             cell.detailTextLabel?.text = "Off, then remove the job, the daemon and the agent"
         }
         return cell

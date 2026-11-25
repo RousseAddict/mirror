@@ -1,0 +1,35 @@
+# App icons: Phosphor Icons 2.1.1 (MIT, app/icons/LICENSE-phosphor.txt), picked on 2026-11-25 (D-29).
+# scripts/build-icons.sh renders each line to app/mirror/icons/<out>.png + @2x (alpha masks).
+# To swap an icon, change its Phosphor name here and re-run the script; the code uses <out> only.
+# out               phosphor name             weight   pt   where
+tb-home             house-simple              regular  22   viewer toolbar: Home button
+tb-lock             power                     regular  22   Sleep/Wake button
+tb-voldown          speaker-simple-low        regular  22   volume down
+tb-volup            speaker-simple-high       regular  22   volume up
+tb-unlock           lock-simple-open          regular  22   wake + dismiss the lock screen
+tb-type             keyboard                  regular  22   remote keyboard
+tb-full             corners-out               regular  22   enter full screen
+tb-exitfull         corners-in                regular  22   leave full screen
+tb-handle           dots-three                regular  22   full screen: floating button
+tb-close            x                         regular  22   viewer title bar: end the session
+st-reconnect        wifi-slash                regular  30   connection-lost overlay
+tab-control         hand-tap                  regular  28   tab bar
+tab-control-on      hand-tap                  fill     28   tab bar, selected (iOS 7+)
+tab-device          device-mobile             regular  28   tab bar
+tab-device-on       device-mobile             fill     28   tab bar, selected (iOS 7+)
+row-nearby          wifi-high                 regular  19   Control: nearby host
+row-saved           bookmark-simple           regular  19   Control: saved host
+row-address         plus-circle               regular  19   Control: connect by address
+row-hostswitch      screencast                regular  19   This device: allow control
+row-on              check-circle              regular  19   status: ON
+row-off             stop-circle               regular  19   status: OFF, verified
+row-warn            warning                   regular  19   status: problem
+row-persist         arrow-clockwise           regular  19   keep on after restart
+row-setup           wrench                    regular  19   set up host engine
+row-agent           puzzle-piece              regular  19   agent
+row-pair            link                      regular  19   pair new device
+row-password        password                  regular  19   password
+row-trusted         device-mobile             regular  19   trusted device
+row-audit           clock-counter-clockwise   regular  19   audit log
+row-force           hand-palm                 regular  19   force stop
+row-remove          trash                     regular  19   remove host engine

@@ -244,6 +244,19 @@ verified on all five devices.
 
 ## Phase 5: beyond mirroring v1
 
+> **Rev. 2026-11-24 (user):** start with connectors to the native apps, not the user's own apps.
+> Research: [research/05](research/05-native-connectors.md) (no reusable connector exists for
+> iOS 6; iOS 12 tools are separate servers with weak auth or no licence → build our own inside
+> `mirrord` + agent), [research/06](research/06-call-forwarding.md) (Messenger/WhatsApp/Viber
+> calls can't be forwarded on this fleet: the apps need iOS 15+; realistic = cellular call
+> control without audio). Proposed order, pending Q27–Q29:
+> 1. Messages read + contacts (`sms.db`, `AddressBook.sqlitedb`, read-only, iOS 6 + 12). S.
+> 2. Messages send (IMCore via the agent on 12; a spike decides iOS 6). M.
+> 3. Phone control: incoming-call card, answer/decline/end, dial, call log (only if a host has a SIM). S–M.
+> 4. Notification mirror (BBServer hook) for Messenger, Onegram, Mail… M; needs Q27.
+> 5. Zero-code checks: Continuity 5s → iPad mini; Messenger 111 / Onegram login + call test on the 4S.
+> The older list below (system adapter, Activator, MirrorKit) stays valid for later.
+
 Build order from research/04 §9:
 1. **System adapter:** app list with icons, launch/kill, open URL, frontmost app; device
    dashboard (battery, storage, Wi-Fi, iOS); full-res screenshot on demand.
@@ -303,9 +316,16 @@ non-jailbreak view-only host on iOS 12 via ReplayKit.
 
 ## Immediate next steps (rev. 4, 2026-11-24 evening)
 1. ✅ Phases 0–3 on the 4S and 5s (spikes/README.md).
-2. **Phase 4: blocked on SSH** to the iPhone 5 (iOS 7) and iPad mini (iOS 8): install OpenSSH
-   from Cydia on each (or tell me their IPs if it's already there). Then `DEV_IP=<ip> lab/run.sh
-   push|run` runs the probes; the client-only IPA can be checked without SSH.
-3. Phase 5 (beyond mirroring) needs Q8 (first app adapter).
+2. **Phase 4: host part skipped** (user, 2026-11-24, Q26). iOS 7/8 *hosts* stay untested (the
+   code has fallbacks, spikes/P3-text.md §6); the user tests the *client* IPA on the iPhone 5 /
+   iPad mini later.
+3. **Phase 5 starts with existing connectors to the native apps** (Phone, Messages, contacts,
+   notifications, calls incl. VoIP apps like Messenger), not with the user's own apps
+   (user, 2026-11-24). Research: research/05-native-connectors.md (connectors; build order
+   Messages read → Messages send → Phone control → notification mirror → Continuity spike) and
+   research/06 (call audio / VoIP). Q8 is parked.
+   **Dropped by the user (2026-11-24):** host "being controlled" indicator, trust-policy prompt
+   (Q7), auto-off timer, and the OpenSSL check (Q15). Note: org policy still requires a security
+   scan of third-party code before it ships, so Q15 comes back before any distribution.
 4. Small leftovers: a link-shaper backpressure test; INP-8d (passcode unlock) on the 5s if you
    want to set a temporary passcode; INP-6b (text in apps whose views don't adopt UIKeyInput).

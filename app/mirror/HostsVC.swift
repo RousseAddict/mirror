@@ -113,13 +113,16 @@ final class HostsVC: UITableViewController, NetServiceBrowserDelegate, NetServic
         if sec == 0 {
             let n = nearby[row]
             let known = saved.contains { $0.id == n.id }
+            cell.imageView?.image = Icon.tile("row-nearby", Icon.sky)
             cell.textLabel?.text = n.service.name
             cell.detailTextLabel?.text = n.addr.isEmpty ? "resolving…" : (known ? "saved · " : "new · ") + "ID " + n.id
         } else if sec == 1 {
             let h = saved[row]
+            cell.imageView?.image = Icon.tile("row-saved", Icon.amber)
             cell.textLabel?.text = h.name
             cell.detailTextLabel?.text = "\(h.addr) · ID \(h.id) · key \(ClientCore.shortFP(h.fp))"
         } else {
+            cell.imageView?.image = Icon.tile("row-address", Icon.slate)
             cell.textLabel?.text = "Connect by address…"
             cell.detailTextLabel?.text = "IP or name, then PIN or host password"
         }

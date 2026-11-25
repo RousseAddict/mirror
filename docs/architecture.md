@@ -140,8 +140,12 @@ Built with the standard sibling pipeline (fat armv7 + arm64, `IOS6_TARGET`/`IOS8
   adapters.
 - **Viewer:** a single `CALayer`-backed bitmap at host panel resolution. Dirty tiles are
   decoded off-main on one `static let` serial queue and blitted, with pinch-zoom/pan. The
-  client rotates the layer from the `orientation` field. A bottom bar has Home, Lock,
-  Vol−/Vol+, keyboard, App Switcher and an "apps" sheet.
+  client rotates the layer from the `orientation` field. A bottom bar of icons: Home,
+  Sleep/Wake, Vol−/Vol+, Unlock, Type, Full screen (App Switcher and an "apps" sheet later).
+  **Full screen** (D-29) hides the status bar, title bar and toolbar; a draggable see-through
+  button toggles a strip with the same controls, the stats and "leave full screen".
+- **Icons** (D-29): Phosphor (MIT), listed in `app/icons/icons.txt`, rendered to PNG masks by
+  `scripts/build-icons.sh`; `Icons.swift` tints them (rows: white on coloured tiles).
 - **Touch mapping:** client view point → host panel-native normalised `0..65535`. Moves are
   coalesced to ≤ 60 Hz; **down/up are never dropped**. Host timestamps at dispatch.
 

@@ -16,12 +16,14 @@ top-level docs, and every decision gets a line in `decisions.md`.
 | [research/02-input-and-host-runtime.md](research/02-input-and-host-runtime.md) | Touch/button/text injection, and where the host's privileged code runs (daemon vs tweak) | done (web research; unverified on device) |
 | [research/03-network-pairing-security.md](research/03-network-pairing-security.md) | Transport, discovery, the three pairing modes, wire protocol, threat model | done |
 | [research/04-beyond-mirroring.md](research/04-beyond-mirroring.md) | Remote features that don't need pixels: app launch, media keys, clipboard, "connect to an app directly" | done (web research; unverified on device) |
+| [research/05-native-connectors.md](research/05-native-connectors.md) | Phase 5: existing connectors to Messages, Phone, contacts, notifications; Continuity; Bluetooth profiles; ranked build order | done (web research + P5-recon; spikes P5-S1…S6 open) |
+| [research/06-call-forwarding.md](research/06-call-forwarding.md) | Phase 5: forwarding calls (Messenger & co., cellular) to the client; app support reality check, call control, Continuity, audio-relay feasibility | research done 2026-11-24 |
 | [architecture.md](architecture.md) | Proposed architecture: components, processes, per-version backends, protocol, security, packaging | proposal |
 | [plan.md](plan.md) | Phased plan: measured status table, Phases 1–7, risks, next steps | rev. 2: Phase 0 done, Phase 1 next |
 | [host-kill-switch.md](host-kill-switch.md) | The Host master toggle: what "off" guarantees, the permanent flag-gated job + `mirrorctl`, verification, UI, spikes KS-1…8 | **implemented**, verified on iOS 6 + 12 |
 | [decisions.md](decisions.md) | Decision log (what, why, date, status) | D-1, D-2, D-8, D-9, D-10, D-14, D-15, D-16 accepted; rest proposed |
 | [open-questions.md](open-questions.md) | Questions for you and technical unknowns mapped to spikes; answered ones at the bottom | Q26 new (Phase 4 SSH) |
-| [spikes/README.md](spikes/README.md) | **All spike results**, newest first. Phase 3 app on both phones: [P3-app-host.md](spikes/P3-app-host.md), round 2 (typing, viewer, reconnect, KS-4/5): [P3-text.md](spikes/P3-text.md). Phase 0: 4S: DEV-0, CAP-1, CAP-2 (+CAP-4/ENC-1/INP-8 partial), KS-1, NET-1/NET-3. 5s over USB: [IOS12-5s.md](spikes/IOS12-5s.md). Raw outputs in `spikes/raw/`, evidence images in `spikes/img/` | Batch A done on both, except input (Q20) |
+| [spikes/README.md](spikes/README.md) | **All spike results**, newest first. Phase 3 app on both phones: [P3-app-host.md](spikes/P3-app-host.md), round 2 (typing, viewer, reconnect, KS-4/5): [P3-text.md](spikes/P3-text.md), UI icons + full screen: [P3-ui-icons.md](spikes/P3-ui-icons.md). Phase 0: 4S: DEV-0, CAP-1, CAP-2 (+CAP-4/ENC-1/INP-8 partial), KS-1, NET-1/NET-3. 5s over USB: [IOS12-5s.md](spikes/IOS12-5s.md). Raw outputs in `spikes/raw/`, evidence images in `spikes/img/` | Batch A done on both, except input (Q20) |
 | `../lab/` | Probe sources + `run.sh` (build on SERV2 → run on the device over SSH). Credentials in git-ignored `lab/.env` | in use |
 
 ## Where things stand (2026-11-24, rev. 2)

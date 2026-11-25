@@ -17,12 +17,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         #if MIRROR_CLIENT_ONLY
         w.rootViewController = control
         #else
-        control.tabBarItem = UITabBarItem(title: "Control", image: nil, tag: 0)
+        control.tabBarItem = AppDelegate.tab("Control", "tab-control", 0)
         mb_crumb("tabitem")
         let hvc = HostVC()
         mb_crumb("HostVC init")
         let host = UINavigationController(rootViewController: hvc)
-        host.tabBarItem = UITabBarItem(title: "This device", image: nil, tag: 1)
+        host.tabBarItem = AppDelegate.tab("This device", "tab-device", 1)
         let tabs = UITabBarController()
         mb_crumb("tabs")
         tabs.viewControllers = [control, host]
@@ -33,5 +33,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         mb_crumb("visible")
         window = w
         return true
+    }
+
+    /// Tab item from a mask; iOS 7+ also gets the filled variant when selected (iOS 6 draws its own glow).
+    static func tab(_ title: String, _ icon: String, _ tag: Int) -> UITabBarItem {
+        let item = UITabBarItem(title: title, image: Icon.bar(icon), tag: tag)
+        if Icon.modernBars { item.selectedImage = Icon.bar(icon + "-on") }
+        return item
     }
 }

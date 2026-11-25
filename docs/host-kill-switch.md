@@ -104,7 +104,7 @@ later (KS-5); update + immediate setup + ON → "handing over", still ON.
 
 ## 3. UI
 
-- **"This device" tab → "Allow control of this device"**: the master toggle, **default OFF**
+- **"This device" tab → "Allow remote control"**: the master toggle, **default OFF**
   (no Settings bundle in v1). Code-driven updates of the switch go through `setSwitch()`,
   because iOS 12 fires `.valueChanged` on programmatic `isOn` (KS-8).
 - **Turning ON** needs a local tap and confirmation ("Paired devices will be able to see and

@@ -116,6 +116,16 @@ final class ViewerVC: UIViewController, SessionDelegate, UITextFieldDelegate {
     private var pinchBase: CGFloat = 1
     private var panBase = CGPoint.zero
     private var kbTop: CGFloat = 0              // 0 = keyboard hidden
+    // Full screen (D-29): no status bar, title bar or toolbar. A floating button opens a strip with
+    // the controls and the stats, which hides again after 4 s.
+    private var full = false
+    private let handle = UIButton(type: .custom)
+    private let strip = UIView()
+    private let stripStats = UILabel()
+    private var stripButtons: [UIButton] = []
+    private var stripTimer: Timer?
+    private var handleCorner = 3                // 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
+    private let statusIcon = UIImageView()      // above the "Reconnecting…" text
 
     init(session: Session) {
         self.session = session
@@ -131,7 +141,9 @@ final class ViewerVC: UIViewController, SessionDelegate, UITextFieldDelegate {
         // The selector doesn't exist on iOS 6, hence the runtime check.
         if responds(to: #selector(setter: UIViewController.edgesForExtendedLayout)) { edgesForExtendedLayout = [] }
         title = session.hostName.isEmpty ? "Host" : session.hostName
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Close", style: .plain, target: self, action: #selector(closeTapped))
+        let close = UIBarButtonItem(image: Icon.nav("tb-close"), style: .plain, target: self, action: #selector(closeTapped))
+        close.accessibilityLabel = "Close"
+        navigationItem.rightBarButtonItem = close
     }
 
     private var built = false
@@ -140,11 +152,22 @@ final class ViewerVC: UIViewController, SessionDelegate, UITextFieldDelegate {
         guard !built else { return }
         built = true
         let flex = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
-        func item(_ t: String, _ s: Selector) -> UIBarButtonItem { return UIBarButtonItem(title: t, style: .plain, target: self, action: s) }
+        let controls: [(String, String, Selector)] = [
+            ("tb-home", "Home", #selector(homeTapped)), ("tb-lock", "Sleep/Wake", #selector(lockTapped)),
+            ("tb-voldown", "Volume down", #selector(volDownTapped)), ("tb-volup", "Volume up", #selector(volUpTapped)),
+            ("tb-unlock", "Unlock", #selector(unlockTapped)), ("tb-type", "Type", #selector(typeTapped))]
+        var items: [UIBarButtonItem] = []
+        for (icon, label, sel) in controls + [("tb-full", "Full screen", #selector(fullTapped))] {
+            let b = UIBarButtonItem(image: Icon.bar(icon), style: .plain, target: self, action: sel)
+            b.accessibilityLabel = label
+            if !items.isEmpty { items.append(flex) }
+            items.append(b)
+        }
         toolbar.barStyle = .black
-        toolbar.items = [item("Home", #selector(homeTapped)), flex, item("Lock", #selector(lockTapped)), flex,
-                         item("V−", #selector(volDownTapped)), flex, item("V+", #selector(volUpTapped)), flex,
-                         item("Unlock", #selector(unlockTapped)), flex, item("Type", #selector(typeTapped))]
+        toolbar.items = items
+        // iOS 7+ tints bar images (default blue); iOS 6 draws them white itself, and its tintColor
+        // would recolour the whole bar.
+        if Icon.modernBars { toolbar.tintColor = .white }
         view.addSubview(toolbar)
 
         clip.clipsToBounds = true
@@ -186,6 +209,41 @@ final class ViewerVC: UIViewController, SessionDelegate, UITextFieldDelegate {
         status.numberOfLines = 2
         status.text = "Waiting for the first frame…"
         view.addSubview(status)
+        statusIcon.image = Icon.tinted("st-reconnect", 0xFFFFFF)
+        statusIcon.isHidden = true
+        view.addSubview(statusIcon)
+
+        handle.setImage(Icon.tinted("tb-handle", 0xFFFFFF), for: .normal)
+        handle.backgroundColor = UIColor(white: 0.08, alpha: 0.55)
+        handle.layer.cornerRadius = 22
+        handle.layer.borderWidth = 1
+        handle.layer.borderColor = UIColor(white: 1, alpha: 0.35).cgColor
+        handle.accessibilityLabel = "Controls"
+        handle.addTarget(self, action: #selector(handleTapped), for: .touchUpInside)
+        handle.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(handleDragged(_:))))
+        handle.isHidden = true
+        view.addSubview(handle)
+
+        strip.backgroundColor = UIColor(white: 0.08, alpha: 0.86)
+        strip.layer.cornerRadius = 14
+        strip.layer.borderWidth = 1
+        strip.layer.borderColor = UIColor(white: 1, alpha: 0.18).cgColor
+        strip.isHidden = true
+        stripStats.backgroundColor = .clear
+        stripStats.textColor = UIColor(white: 1, alpha: 0.75)
+        stripStats.font = UIFont.systemFont(ofSize: 10)
+        stripStats.textAlignment = .center
+        strip.addSubview(stripStats)
+        for (icon, label, sel) in controls + [("tb-exitfull", "Leave full screen", #selector(fullTapped))] {
+            let b = UIButton(type: .custom)
+            b.setImage(Icon.tinted(icon, 0xFFFFFF), for: .normal)
+            b.accessibilityLabel = label
+            b.addTarget(self, action: sel, for: .touchUpInside)
+            b.addTarget(self, action: #selector(stripTouched), for: .touchUpInside)
+            strip.addSubview(b)
+            stripButtons.append(b)
+        }
+        view.addSubview(strip)
         layout(view.bounds)
 
         let nc = NotificationCenter.default
@@ -199,17 +257,95 @@ final class ViewerVC: UIViewController, SessionDelegate, UITextFieldDelegate {
         session.start()
     }
 
-    /// Frames from the view's bounds; the keyboard (when up) pushes the toolbar above it.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if built { layout(view.bounds) }   // bars hidden/shown (full screen) resize the view
+    }
+
+    /// Frames from the view's bounds; the keyboard (when up) pushes the toolbar (or, in full
+    /// screen, the strip and the floating button) above it.
     private func layout(_ b: CGRect) {
-        let tbH: CGFloat = 44
         let bottom = kbTop > 0 ? min(kbTop, b.height) : b.height
-        toolbar.frame = CGRect(x: 0, y: bottom - tbH, width: b.width, height: tbH)
-        clip.frame = CGRect(x: 0, y: 0, width: b.width, height: max(bottom - tbH, 60))
+        if full {
+            clip.frame = CGRect(x: 0, y: 0, width: b.width, height: max(bottom, 60))
+            placeOverlay(b)
+            stripStats.frame = CGRect(x: 0, y: 5, width: strip.bounds.width, height: 14)
+            let bw = strip.bounds.width / CGFloat(max(stripButtons.count, 1))
+            for (i, btn) in stripButtons.enumerated() { btn.frame = CGRect(x: CGFloat(i) * bw, y: 20, width: bw, height: 44) }
+        } else {
+            let tbH: CGFloat = 44
+            toolbar.frame = CGRect(x: 0, y: bottom - tbH, width: b.width, height: tbH)
+            clip.frame = CGRect(x: 0, y: 0, width: b.width, height: max(bottom - tbH, 60))
+        }
         screen.transform = CGAffineTransform.identity
         screen.frame = clip.bounds
         applyZoom()
         stats.frame = CGRect(x: 0, y: 0, width: b.width, height: 14)
         status.frame = CGRect(x: 0, y: clip.frame.height / 2 - 24, width: b.width, height: 48)
+        statusIcon.frame = CGRect(x: (b.width - 30) / 2, y: status.frame.minY - 36, width: 30, height: 30)
+    }
+
+    /// Floating button in its corner; the strip at the bottom, above the button when the button
+    /// sits in a bottom corner, so the button never covers a control (it toggles the strip).
+    private func placeOverlay(_ b: CGRect) {
+        let bottom = kbTop > 0 ? min(kbTop, b.height) : b.height
+        let m: CGFloat = 12, s: CGFloat = 44, sh: CGFloat = 68
+        handle.frame = CGRect(x: handleCorner % 2 == 0 ? m : b.width - m - s,
+                              y: handleCorner < 2 ? m : bottom - m - s, width: s, height: s)
+        let stripBottom = handleCorner < 2 ? bottom - 8 : handle.frame.minY - 8
+        strip.frame = CGRect(x: 8, y: stripBottom - sh, width: b.width - 16, height: sh)
+    }
+
+    // MARK: full screen
+    @objc private func fullTapped() { setFull(!full) }
+
+    private func setFull(_ on: Bool) {
+        guard on != full else { return }
+        full = on
+        // app-wide status bar (UIViewControllerBasedStatusBarAppearance = NO, set by build-app.sh)
+        UIApplication.shared.setStatusBarHidden(on, with: .fade)
+        navigationController?.setNavigationBarHidden(on, animated: false)
+        toolbar.isHidden = on
+        stats.isHidden = on
+        showStrip(false)
+        layout(view.bounds)
+        view.setNeedsLayout()
+    }
+
+    @objc private func handleTapped() { showStrip(strip.isHidden) }
+
+    /// The floating button toggles the strip (its glyph turns into ×); any control tap keeps the
+    /// strip 4 s more.
+    private func showStrip(_ on: Bool) {
+        stripTimer?.invalidate()
+        stripTimer = nil
+        strip.isHidden = !(on && full)
+        handle.isHidden = !full
+        handle.setImage(Icon.tinted(on ? "tb-close" : "tb-handle", 0xFFFFFF), for: .normal)
+        handle.accessibilityLabel = on ? "Hide controls" : "Controls"
+        guard on && full else { return }
+        stripStats.text = stats.text
+        let t = Timer(timeInterval: 4, target: self, selector: #selector(stripTimeout), userInfo: nil, repeats: false)
+        RunLoop.main.add(t, forMode: .common)
+        stripTimer = t
+    }
+    @objc private func stripTimeout() { showStrip(false) }
+    @objc private func stripTouched() { if full && !strip.isHidden { showStrip(true) } }
+
+    /// Drag the floating button; it settles in the nearest corner.
+    @objc private func handleDragged(_ g: UIPanGestureRecognizer) {
+        let p = g.location(in: view)
+        switch g.state {
+        case .changed:
+            handle.center = p
+        case .ended, .cancelled:
+            let b = view.bounds
+            let bottom = kbTop > 0 ? min(kbTop, b.height) : b.height
+            handleCorner = (p.x < b.width / 2 ? 0 : 1) + (p.y < bottom / 2 ? 0 : 2)
+            UIView.animate(withDuration: 0.2) { self.placeOverlay(b) }
+        default:
+            break
+        }
     }
 
     // MARK: zoom (two fingers; a two-finger double tap resets)
@@ -278,13 +414,14 @@ final class ViewerVC: UIViewController, SessionDelegate, UITextFieldDelegate {
         if reconnecting { return }
         stats.text = "\(fps) fps · \(kbs) KB/s · " + (rtt >= 0 ? "\(rtt) ms" : "– ms") +
             (zoom > 1.01 ? String(format: " · %.1f×", Double(zoom)) : "")
+        if !strip.isHidden { stripStats.text = stats.text }
     }
 
     // MARK: session
     func session(_ s: Session, frame: CGImage) {
         guard s === session else { return }
         frames += 1
-        if status.superview != nil && !reconnecting { status.removeFromSuperview() }
+        if status.superview != nil && !reconnecting { status.removeFromSuperview(); statusIcon.isHidden = true }
         screen.show(frame)
     }
 
@@ -312,6 +449,8 @@ final class ViewerVC: UIViewController, SessionDelegate, UITextFieldDelegate {
         stats.text = "reconnecting…"
         status.text = "Connection lost.\nReconnecting… (\(attempt))"
         if status.superview == nil { view.addSubview(status) }
+        statusIcon.isHidden = false
+        view.bringSubviewToFront(statusIcon)
         let s = Session()
         s.connect(addr: session.addr, port: session.port, method: Int32(M_AUTH_TRUSTED), secret: nil, remember: false,
                   expectFP: host.fp) { err, code in
@@ -324,6 +463,7 @@ final class ViewerVC: UIViewController, SessionDelegate, UITextFieldDelegate {
                 s.delegate = self
                 s.start()
                 self.status.removeFromSuperview()
+                self.statusIcon.isHidden = true
                 return
             }
             // wrong key or revoked: stop; otherwise retry every 2 s for 45 s
@@ -354,6 +494,13 @@ final class ViewerVC: UIViewController, SessionDelegate, UITextFieldDelegate {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         if navigationController?.viewControllers.contains(self) == false {
+            if full {   // the bars are shared with the list we go back to
+                full = false
+                UIApplication.shared.setStatusBarHidden(false, with: .none)
+                navigationController?.setNavigationBarHidden(false, animated: animated)
+            }
+            stripTimer?.invalidate()
+            stripTimer = nil
             statsTimer?.invalidate()
             statsTimer = nil
             NotificationCenter.default.removeObserver(self)

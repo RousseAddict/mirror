@@ -11,6 +11,7 @@
 		986354117AB6C07FC414ACCA /* HostEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B46657386DCEC66DCAD1D73E /* HostEngine.swift */; };
 		C357C44523C714680FF295E1 /* HostVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89AEFF13A4D4ACB2A043C14F /* HostVC.swift */; };
 		08319EFAB2092CFF195C429E /* HostsVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6A97618DD102B15A1BE06FE /* HostsVC.swift */; };
+		26251948F69BD13F02E3768B /* Icons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53017A88BB31D424611D6855 /* Icons.swift */; };
 		13D8CD0C038652A0F401091B /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0C8ABB0DB1A312814E8E1A /* Session.swift */; };
 		7470418288A0FAE58DEBEAB4 /* ViewerVC.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF71C4031266590734704BF8 /* ViewerVC.swift */; };
 		8D6998772DCF163109580ACC /* appbridge.c in Sources */ = {isa = PBXBuildFile; fileRef = 029E259A59D493CA8D03948D /* appbridge.c */; };
@@ -20,6 +21,69 @@
 		53F57ACE66ECE26F9FCB2BE5 /* Icon-60@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = AE6567D04747410B52031554 /* Icon-60@2x.png */; };
 		02F5BD6B4476C0ED131FE289 /* Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = CD0F06E9281BF0B689901DA2 /* Icon.png */; };
 		0E6216E518A6F2019F323CFE /* Icon@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 9481D45C17E5B0EC15702933 /* Icon@2x.png */; };
+		2BDDB7C1E50F3DBA4D8E578F /* icons/Phosphor-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 8685A481484BEA1363F978AE /* icons/Phosphor-LICENSE.txt */; };
+		260023F7E3D3B4E552DCFBBC /* icons/row-address.png in Resources */ = {isa = PBXBuildFile; fileRef = EBE1C4D24E0297AFF12D4E22 /* icons/row-address.png */; };
+		FEEE0F05393F43A7CBD9B4FC /* icons/row-address@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A2EE1C8C3B2565B51AA9BD7 /* icons/row-address@2x.png */; };
+		2FBA69AE4244F7F1159E5574 /* icons/row-agent.png in Resources */ = {isa = PBXBuildFile; fileRef = D2774EDB32987FEEC651DDB7 /* icons/row-agent.png */; };
+		F6611F44D193330605495C04 /* icons/row-agent@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 84ACAB7187B211A83C7B98A6 /* icons/row-agent@2x.png */; };
+		8EA3749952512A0AFA48968E /* icons/row-audit.png in Resources */ = {isa = PBXBuildFile; fileRef = 043A06ED7553B392A3ACA83A /* icons/row-audit.png */; };
+		8DCB1C894224FC6BA5B084C2 /* icons/row-audit@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = BCBCDBAA2848747A62449DE7 /* icons/row-audit@2x.png */; };
+		5104FD96361773750EEC4BDF /* icons/row-force.png in Resources */ = {isa = PBXBuildFile; fileRef = 096B41879E2CA93DB7B2DB7C /* icons/row-force.png */; };
+		E67EDFABECBA3B386B85C9ED /* icons/row-force@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 0C781D40016761F384C22EC7 /* icons/row-force@2x.png */; };
+		E1C2DD31DE051D6E50376D2C /* icons/row-hostswitch.png in Resources */ = {isa = PBXBuildFile; fileRef = 4E178AF79FBE81655F6D38F9 /* icons/row-hostswitch.png */; };
+		FB38299DF7B4A874FBFCC307 /* icons/row-hostswitch@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = DDBC3FF3772BD63DB36920E4 /* icons/row-hostswitch@2x.png */; };
+		63A9141307148DFCED163709 /* icons/row-nearby.png in Resources */ = {isa = PBXBuildFile; fileRef = 1B5C850053E5DE5678E10F22 /* icons/row-nearby.png */; };
+		D47347A7F9D469B51F8EFF64 /* icons/row-nearby@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = E0A325A6330786C0A719EA94 /* icons/row-nearby@2x.png */; };
+		C9C3E6E7EEBFDFB7863374F7 /* icons/row-off.png in Resources */ = {isa = PBXBuildFile; fileRef = 9A1255FAC62575102C89A5B8 /* icons/row-off.png */; };
+		0730FA4062CC94578477C926 /* icons/row-off@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = F7D291257083345CF3493643 /* icons/row-off@2x.png */; };
+		B2277E516CA0BF139109F615 /* icons/row-on.png in Resources */ = {isa = PBXBuildFile; fileRef = DE9DADD1436DD76E3520C625 /* icons/row-on.png */; };
+		767FDE88165D47DC70CEC9D5 /* icons/row-on@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 29834716ED7AA6785988A002 /* icons/row-on@2x.png */; };
+		D200DC74C27FD048AB348712 /* icons/row-pair.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D80313575AAE83B22863FD9 /* icons/row-pair.png */; };
+		C3C85FBA9ED0D70EACCD5983 /* icons/row-pair@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 0D8BCB0AADF87509FB88E1D8 /* icons/row-pair@2x.png */; };
+		CB9EC454C00B26AA756B8C27 /* icons/row-password.png in Resources */ = {isa = PBXBuildFile; fileRef = 4B5645D07544E08F10D63A3D /* icons/row-password.png */; };
+		87EE4B03FCBD7CBFE5A69816 /* icons/row-password@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 5AEB14AC0EC7A4A50C3DA1F1 /* icons/row-password@2x.png */; };
+		659AF0FA8B6D15A4EB7E4760 /* icons/row-persist.png in Resources */ = {isa = PBXBuildFile; fileRef = 9E4E1267088923D1733ED070 /* icons/row-persist.png */; };
+		FB8C6FD54E3E48D154ED707A /* icons/row-persist@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 20E8D611161E279014AEA09B /* icons/row-persist@2x.png */; };
+		88465C0C127ACEA4FD283B12 /* icons/row-remove.png in Resources */ = {isa = PBXBuildFile; fileRef = 0AAE6B9207330C77530E65D8 /* icons/row-remove.png */; };
+		741D7AB0B5311EA596B166B0 /* icons/row-remove@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 9C1EAD9BD6AC39A33FFDD463 /* icons/row-remove@2x.png */; };
+		7F246B4108CD2557B53C4CEC /* icons/row-saved.png in Resources */ = {isa = PBXBuildFile; fileRef = B56B42D8307079769916308F /* icons/row-saved.png */; };
+		F5E7D8ACB4637B8B47037EB3 /* icons/row-saved@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D1E05267CE62EE9E4076CC9A /* icons/row-saved@2x.png */; };
+		23928B484ED8EE37E6A3F8F4 /* icons/row-setup.png in Resources */ = {isa = PBXBuildFile; fileRef = FBBA7F9E0CA9CB904A2F7F17 /* icons/row-setup.png */; };
+		29D8CEF9F571C136D5370268 /* icons/row-setup@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = E50DFF8298D3132997FAC9AD /* icons/row-setup@2x.png */; };
+		449589497F0046804BDAE538 /* icons/row-trusted.png in Resources */ = {isa = PBXBuildFile; fileRef = 52A4D35A07A93886E2BF918F /* icons/row-trusted.png */; };
+		C15468C18313C6EC5F2ACB23 /* icons/row-trusted@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = BA692002A9D9D710E7137069 /* icons/row-trusted@2x.png */; };
+		94CB73058A6CC3A85C2212A4 /* icons/row-warn.png in Resources */ = {isa = PBXBuildFile; fileRef = A96FDEF741CA9A25CDA37756 /* icons/row-warn.png */; };
+		273EFB43067B4630D6322099 /* icons/row-warn@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = C767BE78D0696441077DA34D /* icons/row-warn@2x.png */; };
+		1C4E40B48B757BB1311317FF /* icons/st-reconnect.png in Resources */ = {isa = PBXBuildFile; fileRef = 03589420F585802F274A21B6 /* icons/st-reconnect.png */; };
+		1ACE2353F8D89F84AF7A668B /* icons/st-reconnect@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = CFA6E1664602A40C461F61A9 /* icons/st-reconnect@2x.png */; };
+		004FDF768CB12FD02B145750 /* icons/tab-control-on.png in Resources */ = {isa = PBXBuildFile; fileRef = 923E325B67D4E1CFC373558B /* icons/tab-control-on.png */; };
+		7132F7EC58BCCF40C54545EF /* icons/tab-control-on@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 9221FBFAC1344AB160EE0E74 /* icons/tab-control-on@2x.png */; };
+		7964DDA7A2096B9A0CEF8E17 /* icons/tab-control.png in Resources */ = {isa = PBXBuildFile; fileRef = 5C6A121A650648507E48FF1B /* icons/tab-control.png */; };
+		5FCD6AF7ABA27AE6FCF5ABA1 /* icons/tab-control@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 19810FA520A6A1F98585185D /* icons/tab-control@2x.png */; };
+		7DEF699117B44F8DD630EE66 /* icons/tab-device-on.png in Resources */ = {isa = PBXBuildFile; fileRef = 701B83071DB8AADF3D0309BF /* icons/tab-device-on.png */; };
+		1E23ED8BD1D840DD0F64730E /* icons/tab-device-on@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 9E228F95D524C873C169A0C5 /* icons/tab-device-on@2x.png */; };
+		7B308C4772211FAEA8026318 /* icons/tab-device.png in Resources */ = {isa = PBXBuildFile; fileRef = 55DC7608F1194AD4DCC33E75 /* icons/tab-device.png */; };
+		67FE0D549A21CEFC339AAF38 /* icons/tab-device@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 858FCD2435DA9E531A7D40BF /* icons/tab-device@2x.png */; };
+		320134B40C092B19A4902297 /* icons/tb-close.png in Resources */ = {isa = PBXBuildFile; fileRef = 2B5F1382F53078070C07F691 /* icons/tb-close.png */; };
+		3656CD42819623D92D1C8EDB /* icons/tb-close@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 607D200EF25FB809B2FD4CEC /* icons/tb-close@2x.png */; };
+		1423C0DCC0021B888C8D0517 /* icons/tb-exitfull.png in Resources */ = {isa = PBXBuildFile; fileRef = 473BAEE7078DF5F8E60C3B2F /* icons/tb-exitfull.png */; };
+		E7C360F9F0C1EFA68DD64844 /* icons/tb-exitfull@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = DD6298C6F937B04928E6EE49 /* icons/tb-exitfull@2x.png */; };
+		8D5B07F71C0703C147AA50A7 /* icons/tb-full.png in Resources */ = {isa = PBXBuildFile; fileRef = 85E8A3C3104A9144D4C7C5A3 /* icons/tb-full.png */; };
+		ECEB80C11BB74ACEED258B2F /* icons/tb-full@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = F14DE11A435888DDF869F409 /* icons/tb-full@2x.png */; };
+		D85A6228CBC936655DF5B2BE /* icons/tb-handle.png in Resources */ = {isa = PBXBuildFile; fileRef = CCB274490915719F30E0291D /* icons/tb-handle.png */; };
+		B5BD7EA68C6A75C88DD67858 /* icons/tb-handle@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 30AABFCF15C074EAC3036DEB /* icons/tb-handle@2x.png */; };
+		F18381C9177D710C12A0C809 /* icons/tb-home.png in Resources */ = {isa = PBXBuildFile; fileRef = E5F402A3F212C16787DD7655 /* icons/tb-home.png */; };
+		0AD989A2421E0C9B22141FAD /* icons/tb-home@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = B32EEB25D148793174BFAC41 /* icons/tb-home@2x.png */; };
+		E4C604022B1CB8B95F467383 /* icons/tb-lock.png in Resources */ = {isa = PBXBuildFile; fileRef = F8243D0526177D37C9F36CF4 /* icons/tb-lock.png */; };
+		224F67D15EB02DE35D5B29CD /* icons/tb-lock@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = EC5038C9166C08E03252F4D6 /* icons/tb-lock@2x.png */; };
+		8FABD20158C4E18B53ED085C /* icons/tb-type.png in Resources */ = {isa = PBXBuildFile; fileRef = 9112389230945847EE8BFB7D /* icons/tb-type.png */; };
+		76B7003203C0583CFAC85C80 /* icons/tb-type@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = D828543684932EC945E3F98B /* icons/tb-type@2x.png */; };
+		2A996C5B125127ACD7E244C7 /* icons/tb-unlock.png in Resources */ = {isa = PBXBuildFile; fileRef = E0C4F8425F563118E6CC8A46 /* icons/tb-unlock.png */; };
+		CE9620B2FAF1C35EECC4FC96 /* icons/tb-unlock@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 8CBD20CA102C3DD2C48A2BD8 /* icons/tb-unlock@2x.png */; };
+		1055365D5231E171E51F4173 /* icons/tb-voldown.png in Resources */ = {isa = PBXBuildFile; fileRef = EA5FA1DBA8278E120526761C /* icons/tb-voldown.png */; };
+		44AF53798E776352CA826CD9 /* icons/tb-voldown@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 77E5E9E7F006553288A6B731 /* icons/tb-voldown@2x.png */; };
+		0D4053641495655CDC57B310 /* icons/tb-volup.png in Resources */ = {isa = PBXBuildFile; fileRef = 5BD2528AD4A58230F105537B /* icons/tb-volup.png */; };
+		3C5750F7E9113EA1301F0273 /* icons/tb-volup@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 12D4D3DB27996CB37213C1F2 /* icons/tb-volup@2x.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,11 +99,75 @@
 		AE6567D04747410B52031554 /* Icon-60@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-60@2x.png"; sourceTree = "<group>"; };
 		CD0F06E9281BF0B689901DA2 /* Icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon.png"; sourceTree = "<group>"; };
 		9481D45C17E5B0EC15702933 /* Icon@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon@2x.png"; sourceTree = "<group>"; };
+		53017A88BB31D424611D6855 /* Icons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Icons.swift"; sourceTree = "<group>"; };
 		4B0C8ABB0DB1A312814E8E1A /* Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Session.swift"; sourceTree = "<group>"; };
 		AF71C4031266590734704BF8 /* ViewerVC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ViewerVC.swift"; sourceTree = "<group>"; };
 		029E259A59D493CA8D03948D /* appbridge.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "appbridge.c"; sourceTree = "<group>"; };
 		E2B842BFA82EC6A4582DDBF8 /* appbridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "appbridge.h"; sourceTree = "<group>"; };
 		54F367E674A8FCBC72352CD2 /* mirror-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "mirror-Bridging-Header.h"; sourceTree = "<group>"; };
+		8685A481484BEA1363F978AE /* icons/Phosphor-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "icons/Phosphor-LICENSE.txt"; sourceTree = "<group>"; };
+		EBE1C4D24E0297AFF12D4E22 /* icons/row-address.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-address.png"; sourceTree = "<group>"; };
+		4A2EE1C8C3B2565B51AA9BD7 /* icons/row-address@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-address@2x.png"; sourceTree = "<group>"; };
+		D2774EDB32987FEEC651DDB7 /* icons/row-agent.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-agent.png"; sourceTree = "<group>"; };
+		84ACAB7187B211A83C7B98A6 /* icons/row-agent@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-agent@2x.png"; sourceTree = "<group>"; };
+		043A06ED7553B392A3ACA83A /* icons/row-audit.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-audit.png"; sourceTree = "<group>"; };
+		BCBCDBAA2848747A62449DE7 /* icons/row-audit@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-audit@2x.png"; sourceTree = "<group>"; };
+		096B41879E2CA93DB7B2DB7C /* icons/row-force.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-force.png"; sourceTree = "<group>"; };
+		0C781D40016761F384C22EC7 /* icons/row-force@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-force@2x.png"; sourceTree = "<group>"; };
+		4E178AF79FBE81655F6D38F9 /* icons/row-hostswitch.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-hostswitch.png"; sourceTree = "<group>"; };
+		DDBC3FF3772BD63DB36920E4 /* icons/row-hostswitch@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-hostswitch@2x.png"; sourceTree = "<group>"; };
+		1B5C850053E5DE5678E10F22 /* icons/row-nearby.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-nearby.png"; sourceTree = "<group>"; };
+		E0A325A6330786C0A719EA94 /* icons/row-nearby@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-nearby@2x.png"; sourceTree = "<group>"; };
+		9A1255FAC62575102C89A5B8 /* icons/row-off.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-off.png"; sourceTree = "<group>"; };
+		F7D291257083345CF3493643 /* icons/row-off@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-off@2x.png"; sourceTree = "<group>"; };
+		DE9DADD1436DD76E3520C625 /* icons/row-on.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-on.png"; sourceTree = "<group>"; };
+		29834716ED7AA6785988A002 /* icons/row-on@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-on@2x.png"; sourceTree = "<group>"; };
+		1D80313575AAE83B22863FD9 /* icons/row-pair.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-pair.png"; sourceTree = "<group>"; };
+		0D8BCB0AADF87509FB88E1D8 /* icons/row-pair@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-pair@2x.png"; sourceTree = "<group>"; };
+		4B5645D07544E08F10D63A3D /* icons/row-password.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-password.png"; sourceTree = "<group>"; };
+		5AEB14AC0EC7A4A50C3DA1F1 /* icons/row-password@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-password@2x.png"; sourceTree = "<group>"; };
+		9E4E1267088923D1733ED070 /* icons/row-persist.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-persist.png"; sourceTree = "<group>"; };
+		20E8D611161E279014AEA09B /* icons/row-persist@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-persist@2x.png"; sourceTree = "<group>"; };
+		0AAE6B9207330C77530E65D8 /* icons/row-remove.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-remove.png"; sourceTree = "<group>"; };
+		9C1EAD9BD6AC39A33FFDD463 /* icons/row-remove@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-remove@2x.png"; sourceTree = "<group>"; };
+		B56B42D8307079769916308F /* icons/row-saved.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-saved.png"; sourceTree = "<group>"; };
+		D1E05267CE62EE9E4076CC9A /* icons/row-saved@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-saved@2x.png"; sourceTree = "<group>"; };
+		FBBA7F9E0CA9CB904A2F7F17 /* icons/row-setup.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-setup.png"; sourceTree = "<group>"; };
+		E50DFF8298D3132997FAC9AD /* icons/row-setup@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-setup@2x.png"; sourceTree = "<group>"; };
+		52A4D35A07A93886E2BF918F /* icons/row-trusted.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-trusted.png"; sourceTree = "<group>"; };
+		BA692002A9D9D710E7137069 /* icons/row-trusted@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-trusted@2x.png"; sourceTree = "<group>"; };
+		A96FDEF741CA9A25CDA37756 /* icons/row-warn.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-warn.png"; sourceTree = "<group>"; };
+		C767BE78D0696441077DA34D /* icons/row-warn@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/row-warn@2x.png"; sourceTree = "<group>"; };
+		03589420F585802F274A21B6 /* icons/st-reconnect.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/st-reconnect.png"; sourceTree = "<group>"; };
+		CFA6E1664602A40C461F61A9 /* icons/st-reconnect@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/st-reconnect@2x.png"; sourceTree = "<group>"; };
+		923E325B67D4E1CFC373558B /* icons/tab-control-on.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tab-control-on.png"; sourceTree = "<group>"; };
+		9221FBFAC1344AB160EE0E74 /* icons/tab-control-on@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tab-control-on@2x.png"; sourceTree = "<group>"; };
+		5C6A121A650648507E48FF1B /* icons/tab-control.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tab-control.png"; sourceTree = "<group>"; };
+		19810FA520A6A1F98585185D /* icons/tab-control@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tab-control@2x.png"; sourceTree = "<group>"; };
+		701B83071DB8AADF3D0309BF /* icons/tab-device-on.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tab-device-on.png"; sourceTree = "<group>"; };
+		9E228F95D524C873C169A0C5 /* icons/tab-device-on@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tab-device-on@2x.png"; sourceTree = "<group>"; };
+		55DC7608F1194AD4DCC33E75 /* icons/tab-device.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tab-device.png"; sourceTree = "<group>"; };
+		858FCD2435DA9E531A7D40BF /* icons/tab-device@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tab-device@2x.png"; sourceTree = "<group>"; };
+		2B5F1382F53078070C07F691 /* icons/tb-close.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-close.png"; sourceTree = "<group>"; };
+		607D200EF25FB809B2FD4CEC /* icons/tb-close@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-close@2x.png"; sourceTree = "<group>"; };
+		473BAEE7078DF5F8E60C3B2F /* icons/tb-exitfull.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-exitfull.png"; sourceTree = "<group>"; };
+		DD6298C6F937B04928E6EE49 /* icons/tb-exitfull@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-exitfull@2x.png"; sourceTree = "<group>"; };
+		85E8A3C3104A9144D4C7C5A3 /* icons/tb-full.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-full.png"; sourceTree = "<group>"; };
+		F14DE11A435888DDF869F409 /* icons/tb-full@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-full@2x.png"; sourceTree = "<group>"; };
+		CCB274490915719F30E0291D /* icons/tb-handle.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-handle.png"; sourceTree = "<group>"; };
+		30AABFCF15C074EAC3036DEB /* icons/tb-handle@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-handle@2x.png"; sourceTree = "<group>"; };
+		E5F402A3F212C16787DD7655 /* icons/tb-home.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-home.png"; sourceTree = "<group>"; };
+		B32EEB25D148793174BFAC41 /* icons/tb-home@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-home@2x.png"; sourceTree = "<group>"; };
+		F8243D0526177D37C9F36CF4 /* icons/tb-lock.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-lock.png"; sourceTree = "<group>"; };
+		EC5038C9166C08E03252F4D6 /* icons/tb-lock@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-lock@2x.png"; sourceTree = "<group>"; };
+		9112389230945847EE8BFB7D /* icons/tb-type.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-type.png"; sourceTree = "<group>"; };
+		D828543684932EC945E3F98B /* icons/tb-type@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-type@2x.png"; sourceTree = "<group>"; };
+		E0C4F8425F563118E6CC8A46 /* icons/tb-unlock.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-unlock.png"; sourceTree = "<group>"; };
+		8CBD20CA102C3DD2C48A2BD8 /* icons/tb-unlock@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-unlock@2x.png"; sourceTree = "<group>"; };
+		EA5FA1DBA8278E120526761C /* icons/tb-voldown.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-voldown.png"; sourceTree = "<group>"; };
+		77E5E9E7F006553288A6B731 /* icons/tb-voldown@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-voldown@2x.png"; sourceTree = "<group>"; };
+		5BD2528AD4A58230F105537B /* icons/tb-volup.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-volup.png"; sourceTree = "<group>"; };
+		12D4D3DB27996CB37213C1F2 /* icons/tb-volup@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icons/tb-volup@2x.png"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,11 +211,75 @@
 				AE6567D04747410B52031554 /* Icon-60@2x.png */,
 				CD0F06E9281BF0B689901DA2 /* Icon.png */,
 				9481D45C17E5B0EC15702933 /* Icon@2x.png */,
+				53017A88BB31D424611D6855 /* Icons.swift */,
 				4B0C8ABB0DB1A312814E8E1A /* Session.swift */,
 				AF71C4031266590734704BF8 /* ViewerVC.swift */,
 				029E259A59D493CA8D03948D /* appbridge.c */,
 				E2B842BFA82EC6A4582DDBF8 /* appbridge.h */,
 				54F367E674A8FCBC72352CD2 /* mirror-Bridging-Header.h */,
+				8685A481484BEA1363F978AE /* icons/Phosphor-LICENSE.txt */,
+				EBE1C4D24E0297AFF12D4E22 /* icons/row-address.png */,
+				4A2EE1C8C3B2565B51AA9BD7 /* icons/row-address@2x.png */,
+				D2774EDB32987FEEC651DDB7 /* icons/row-agent.png */,
+				84ACAB7187B211A83C7B98A6 /* icons/row-agent@2x.png */,
+				043A06ED7553B392A3ACA83A /* icons/row-audit.png */,
+				BCBCDBAA2848747A62449DE7 /* icons/row-audit@2x.png */,
+				096B41879E2CA93DB7B2DB7C /* icons/row-force.png */,
+				0C781D40016761F384C22EC7 /* icons/row-force@2x.png */,
+				4E178AF79FBE81655F6D38F9 /* icons/row-hostswitch.png */,
+				DDBC3FF3772BD63DB36920E4 /* icons/row-hostswitch@2x.png */,
+				1B5C850053E5DE5678E10F22 /* icons/row-nearby.png */,
+				E0A325A6330786C0A719EA94 /* icons/row-nearby@2x.png */,
+				9A1255FAC62575102C89A5B8 /* icons/row-off.png */,
+				F7D291257083345CF3493643 /* icons/row-off@2x.png */,
+				DE9DADD1436DD76E3520C625 /* icons/row-on.png */,
+				29834716ED7AA6785988A002 /* icons/row-on@2x.png */,
+				1D80313575AAE83B22863FD9 /* icons/row-pair.png */,
+				0D8BCB0AADF87509FB88E1D8 /* icons/row-pair@2x.png */,
+				4B5645D07544E08F10D63A3D /* icons/row-password.png */,
+				5AEB14AC0EC7A4A50C3DA1F1 /* icons/row-password@2x.png */,
+				9E4E1267088923D1733ED070 /* icons/row-persist.png */,
+				20E8D611161E279014AEA09B /* icons/row-persist@2x.png */,
+				0AAE6B9207330C77530E65D8 /* icons/row-remove.png */,
+				9C1EAD9BD6AC39A33FFDD463 /* icons/row-remove@2x.png */,
+				B56B42D8307079769916308F /* icons/row-saved.png */,
+				D1E05267CE62EE9E4076CC9A /* icons/row-saved@2x.png */,
+				FBBA7F9E0CA9CB904A2F7F17 /* icons/row-setup.png */,
+				E50DFF8298D3132997FAC9AD /* icons/row-setup@2x.png */,
+				52A4D35A07A93886E2BF918F /* icons/row-trusted.png */,
+				BA692002A9D9D710E7137069 /* icons/row-trusted@2x.png */,
+				A96FDEF741CA9A25CDA37756 /* icons/row-warn.png */,
+				C767BE78D0696441077DA34D /* icons/row-warn@2x.png */,
+				03589420F585802F274A21B6 /* icons/st-reconnect.png */,
+				CFA6E1664602A40C461F61A9 /* icons/st-reconnect@2x.png */,
+				923E325B67D4E1CFC373558B /* icons/tab-control-on.png */,
+				9221FBFAC1344AB160EE0E74 /* icons/tab-control-on@2x.png */,
+				5C6A121A650648507E48FF1B /* icons/tab-control.png */,
+				19810FA520A6A1F98585185D /* icons/tab-control@2x.png */,
+				701B83071DB8AADF3D0309BF /* icons/tab-device-on.png */,
+				9E228F95D524C873C169A0C5 /* icons/tab-device-on@2x.png */,
+				55DC7608F1194AD4DCC33E75 /* icons/tab-device.png */,
+				858FCD2435DA9E531A7D40BF /* icons/tab-device@2x.png */,
+				2B5F1382F53078070C07F691 /* icons/tb-close.png */,
+				607D200EF25FB809B2FD4CEC /* icons/tb-close@2x.png */,
+				473BAEE7078DF5F8E60C3B2F /* icons/tb-exitfull.png */,
+				DD6298C6F937B04928E6EE49 /* icons/tb-exitfull@2x.png */,
+				85E8A3C3104A9144D4C7C5A3 /* icons/tb-full.png */,
+				F14DE11A435888DDF869F409 /* icons/tb-full@2x.png */,
+				CCB274490915719F30E0291D /* icons/tb-handle.png */,
+				30AABFCF15C074EAC3036DEB /* icons/tb-handle@2x.png */,
+				E5F402A3F212C16787DD7655 /* icons/tb-home.png */,
+				B32EEB25D148793174BFAC41 /* icons/tb-home@2x.png */,
+				F8243D0526177D37C9F36CF4 /* icons/tb-lock.png */,
+				EC5038C9166C08E03252F4D6 /* icons/tb-lock@2x.png */,
+				9112389230945847EE8BFB7D /* icons/tb-type.png */,
+				D828543684932EC945E3F98B /* icons/tb-type@2x.png */,
+				E0C4F8425F563118E6CC8A46 /* icons/tb-unlock.png */,
+				8CBD20CA102C3DD2C48A2BD8 /* icons/tb-unlock@2x.png */,
+				EA5FA1DBA8278E120526761C /* icons/tb-voldown.png */,
+				77E5E9E7F006553288A6B731 /* icons/tb-voldown@2x.png */,
+				5BD2528AD4A58230F105537B /* icons/tb-volup.png */,
+				12D4D3DB27996CB37213C1F2 /* icons/tb-volup@2x.png */,
 			);
 			path = mirror;
 			sourceTree = "<group>";
@@ -151,6 +343,69 @@
 				53F57ACE66ECE26F9FCB2BE5 /* Icon-60@2x.png in Resources */,
 				02F5BD6B4476C0ED131FE289 /* Icon.png in Resources */,
 				0E6216E518A6F2019F323CFE /* Icon@2x.png in Resources */,
+				2BDDB7C1E50F3DBA4D8E578F /* icons/Phosphor-LICENSE.txt in Resources */,
+				260023F7E3D3B4E552DCFBBC /* icons/row-address.png in Resources */,
+				FEEE0F05393F43A7CBD9B4FC /* icons/row-address@2x.png in Resources */,
+				2FBA69AE4244F7F1159E5574 /* icons/row-agent.png in Resources */,
+				F6611F44D193330605495C04 /* icons/row-agent@2x.png in Resources */,
+				8EA3749952512A0AFA48968E /* icons/row-audit.png in Resources */,
+				8DCB1C894224FC6BA5B084C2 /* icons/row-audit@2x.png in Resources */,
+				5104FD96361773750EEC4BDF /* icons/row-force.png in Resources */,
+				E67EDFABECBA3B386B85C9ED /* icons/row-force@2x.png in Resources */,
+				E1C2DD31DE051D6E50376D2C /* icons/row-hostswitch.png in Resources */,
+				FB38299DF7B4A874FBFCC307 /* icons/row-hostswitch@2x.png in Resources */,
+				63A9141307148DFCED163709 /* icons/row-nearby.png in Resources */,
+				D47347A7F9D469B51F8EFF64 /* icons/row-nearby@2x.png in Resources */,
+				C9C3E6E7EEBFDFB7863374F7 /* icons/row-off.png in Resources */,
+				0730FA4062CC94578477C926 /* icons/row-off@2x.png in Resources */,
+				B2277E516CA0BF139109F615 /* icons/row-on.png in Resources */,
+				767FDE88165D47DC70CEC9D5 /* icons/row-on@2x.png in Resources */,
+				D200DC74C27FD048AB348712 /* icons/row-pair.png in Resources */,
+				C3C85FBA9ED0D70EACCD5983 /* icons/row-pair@2x.png in Resources */,
+				CB9EC454C00B26AA756B8C27 /* icons/row-password.png in Resources */,
+				87EE4B03FCBD7CBFE5A69816 /* icons/row-password@2x.png in Resources */,
+				659AF0FA8B6D15A4EB7E4760 /* icons/row-persist.png in Resources */,
+				FB8C6FD54E3E48D154ED707A /* icons/row-persist@2x.png in Resources */,
+				88465C0C127ACEA4FD283B12 /* icons/row-remove.png in Resources */,
+				741D7AB0B5311EA596B166B0 /* icons/row-remove@2x.png in Resources */,
+				7F246B4108CD2557B53C4CEC /* icons/row-saved.png in Resources */,
+				F5E7D8ACB4637B8B47037EB3 /* icons/row-saved@2x.png in Resources */,
+				23928B484ED8EE37E6A3F8F4 /* icons/row-setup.png in Resources */,
+				29D8CEF9F571C136D5370268 /* icons/row-setup@2x.png in Resources */,
+				449589497F0046804BDAE538 /* icons/row-trusted.png in Resources */,
+				C15468C18313C6EC5F2ACB23 /* icons/row-trusted@2x.png in Resources */,
+				94CB73058A6CC3A85C2212A4 /* icons/row-warn.png in Resources */,
+				273EFB43067B4630D6322099 /* icons/row-warn@2x.png in Resources */,
+				1C4E40B48B757BB1311317FF /* icons/st-reconnect.png in Resources */,
+				1ACE2353F8D89F84AF7A668B /* icons/st-reconnect@2x.png in Resources */,
+				004FDF768CB12FD02B145750 /* icons/tab-control-on.png in Resources */,
+				7132F7EC58BCCF40C54545EF /* icons/tab-control-on@2x.png in Resources */,
+				7964DDA7A2096B9A0CEF8E17 /* icons/tab-control.png in Resources */,
+				5FCD6AF7ABA27AE6FCF5ABA1 /* icons/tab-control@2x.png in Resources */,
+				7DEF699117B44F8DD630EE66 /* icons/tab-device-on.png in Resources */,
+				1E23ED8BD1D840DD0F64730E /* icons/tab-device-on@2x.png in Resources */,
+				7B308C4772211FAEA8026318 /* icons/tab-device.png in Resources */,
+				67FE0D549A21CEFC339AAF38 /* icons/tab-device@2x.png in Resources */,
+				320134B40C092B19A4902297 /* icons/tb-close.png in Resources */,
+				3656CD42819623D92D1C8EDB /* icons/tb-close@2x.png in Resources */,
+				1423C0DCC0021B888C8D0517 /* icons/tb-exitfull.png in Resources */,
+				E7C360F9F0C1EFA68DD64844 /* icons/tb-exitfull@2x.png in Resources */,
+				8D5B07F71C0703C147AA50A7 /* icons/tb-full.png in Resources */,
+				ECEB80C11BB74ACEED258B2F /* icons/tb-full@2x.png in Resources */,
+				D85A6228CBC936655DF5B2BE /* icons/tb-handle.png in Resources */,
+				B5BD7EA68C6A75C88DD67858 /* icons/tb-handle@2x.png in Resources */,
+				F18381C9177D710C12A0C809 /* icons/tb-home.png in Resources */,
+				0AD989A2421E0C9B22141FAD /* icons/tb-home@2x.png in Resources */,
+				E4C604022B1CB8B95F467383 /* icons/tb-lock.png in Resources */,
+				224F67D15EB02DE35D5B29CD /* icons/tb-lock@2x.png in Resources */,
+				8FABD20158C4E18B53ED085C /* icons/tb-type.png in Resources */,
+				76B7003203C0583CFAC85C80 /* icons/tb-type@2x.png in Resources */,
+				2A996C5B125127ACD7E244C7 /* icons/tb-unlock.png in Resources */,
+				CE9620B2FAF1C35EECC4FC96 /* icons/tb-unlock@2x.png in Resources */,
+				1055365D5231E171E51F4173 /* icons/tb-voldown.png in Resources */,
+				44AF53798E776352CA826CD9 /* icons/tb-voldown@2x.png in Resources */,
+				0D4053641495655CDC57B310 /* icons/tb-volup.png in Resources */,
+				3C5750F7E9113EA1301F0273 /* icons/tb-volup@2x.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -166,6 +421,7 @@
 				986354117AB6C07FC414ACCA /* HostEngine.swift in Sources */,
 				C357C44523C714680FF295E1 /* HostVC.swift in Sources */,
 				08319EFAB2092CFF195C429E /* HostsVC.swift in Sources */,
+				26251948F69BD13F02E3768B /* Icons.swift in Sources */,
 				13D8CD0C038652A0F401091B /* Session.swift in Sources */,
 				7470418288A0FAE58DEBEAB4 /* ViewerVC.swift in Sources */,
 				8D6998772DCF163109580ACC /* appbridge.c in Sources */,

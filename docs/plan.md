@@ -22,7 +22,8 @@ Phase 1  libmirror core on macOS  ◄── NEXT (no device needed)
    └► Phase 2  Host engine: 2a iOS 6 (no agent) → 2b iOS 12 (+ SpringBoard agent)
          └► Phase 3  App: client + host tab + kill switch (LAN, end to end)
                └► Phase 4  Fleet: iOS 7/8 (iPhone 5, iPad mini), then 5.1.1
-                     └► Phase 5  Beyond mirroring v1 (system adapter, MirrorKit remotes)
+                     └► Phase 5  Other clients: Mac app, web client (investigation first)
+                     └► Phase 5b Beyond mirroring v1 (connectors, system adapter, MirrorKit)
                            └► Phase 6  Off-LAN (VPN first, then relay)
                                  └► Phase 7  Extras
 ```
@@ -245,7 +246,25 @@ verified on all five devices.
 
 ---
 
-## Phase 5: beyond mirroring v1
+## Phase 5: other clients, a Mac app and a web client (investigation)
+
+> **Rev. 2026-11-26 (user):** Phase 5 starts with an investigation: can the client be ported to a
+> native Mac app, or run in a browser? The connectors moved to Phase 5b, unchanged (D-32).
+> Research: [research/07](research/07-mac-and-web-client.md) (code read, nothing built yet).
+
+- **Mac app: easy.** The core already runs on macOS (`mirror-cli`, unit tests). New: an AppKit
+  hosts window + viewer (≈1,000 lines of Swift), a static universal OpenSSL. Core and host
+  unchanged. Size S–M.
+- **Web client: possible, not easy.** Browsers can't open TCP or run our TLS (mutual certificates,
+  exporter-bound SRP). Path: the core + OpenSSL in WebAssembly, our TLS bytes in a WebSocket on
+  port 5959, the page served by `mirrord`. Needs an I/O-free core mode, HTTP/WebSocket in
+  `mirrord`, Emscripten (security scan). Trade-off: the page's code arrives over plain HTTP. Size L.
+- Proposed order: Mac app first (spike: universal OpenSSL + core on SERV2, viewer window against
+  both phones); the web client after it, only if wanted (Q31, Q32).
+
+---
+
+## Phase 5b: beyond mirroring v1 (was Phase 5; after the client investigation)
 
 > **Rev. 2026-11-24 (user):** start with connectors to the native apps, not the user's own apps.
 > Research: [research/05](research/05-native-connectors.md) (no reusable connector exists for
@@ -332,7 +351,10 @@ non-jailbreak view-only host on iOS 12 via ReplayKit.
 2. **Phase 4: host part skipped** (user, 2026-11-24, Q26). iOS 7/8 *hosts* stay untested (the
    code has fallbacks, spikes/P3-text.md §6); the user tests the *client* IPA on the iPhone 5 /
    iPad mini later.
-3. **Phase 5 starts with existing connectors to the native apps** (Phone, Messages, contacts,
+3. **Phase 5 is now the Mac/web client investigation** (user, 2026-11-26, D-32; research/07 done:
+   Mac app easy, web client possible but large). Waiting on Q31/Q32. The connectors below are
+   Phase 5b.
+   **Phase 5b starts with existing connectors to the native apps** (Phone, Messages, contacts,
    notifications, calls incl. VoIP apps like Messenger), not with the user's own apps
    (user, 2026-11-24). Research: research/05-native-connectors.md (connectors; build order
    Messages read → Messages send → Phone control → notification mirror → Continuity spike) and

@@ -23,6 +23,8 @@
 | Q28 | Should **message and notification content** leave the host by default, or only per host opt-in? (2FA codes, private chats) | Per host opt-in, off by default. | research/05 §8 |
 | Q29 | Does either host phone have an **active SIM**? Is the goal **cellular** calls or specifically **Messenger** calls? | Decides whether call control (research/06 §2) is worth building. **Seen 2026-11-25: the 5s has no SIM** (Settings → Cellular). The 4S is still to answer. | research/06 §6 |
 | Q30 | OK to update the 5s to **iOS 12.5.8** later? It keeps iMessage/FaceTime working after ~Jan 2027 but removes the jailbreak until checkra1n runs again. Until you say yes, the "never install" rule stands. | Decide before Jan 2027. | research/06 §1 |
+| Q31 | **Mac app, web client, or both, and in which order?** For the Mac: which Macs / oldest macOS should it run on? | Mac app first (core unchanged, size S–M); web client later if "no install" matters. **User 2026-11-26: Mac app first, spike started** (oldest macOS still open). | research/07 §5, D-32 |
+| Q32 | Web client: OK that the **page's code is served over plain HTTP** by the host (an attacker on the same Wi-Fi could swap it and catch the PIN/password)? | Only with a Host setting "Allow browser clients", off by default; LAN/VPN only. | research/07 §3 |
 | Q24 | Offer a **`.deb`** too (app in `/Applications`, postinst loads the job → no restart on iOS 6, no entitlement tricks)? | Later, with the Cydia listing; IPAs stay primary (D-9). | D-9, D-21 |
 
 ## B. Technical unknowns → spikes

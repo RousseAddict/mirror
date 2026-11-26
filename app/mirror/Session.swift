@@ -1,4 +1,9 @@
+#if os(macOS)
+import AppKit
+import SystemConfiguration
+#else
 import UIKit
+#endif
 
 /// The client identity + saved hosts (libmirror `mclient`), shared by the whole app.
 final class ClientCore {
@@ -6,10 +11,23 @@ final class ClientCore {
     let handle: OpaquePointer?
 
     private init() {
+#if os(macOS)
+        // MIRROR_DATADIR: a separate identity for tests (spikes/P5-mac-spike.md)
+        let dir = ProcessInfo.processInfo.environment["MIRROR_DATADIR"]
+            ?? NSHomeDirectory() + "/Library/Application Support/mirror"
+        let name = (SCDynamicStoreCopyComputerName(nil, nil) as String?) ?? "Mac"
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        var m = [CChar](repeating: 0, count: max(size, 1))
+        sysctlbyname("hw.model", &m, &size, nil, 0)
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        handle = mclient_open(dir, name, String(cString: m), "macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion)")
+#else
         let dir = NSHomeDirectory() + "/Library/MirrorClient"
         var m = [CChar](repeating: 0, count: 32)
         mb_machine(&m, 32)
         handle = mclient_open(dir, UIDevice.current.name, String(cString: m), "iOS " + UIDevice.current.systemVersion)
+#endif
     }
 
     /// `ip`: the IPv4 it was last reached at ("" unknown). libmirror tries it when `addr` fails.
@@ -122,9 +140,10 @@ final class Session {
     func button(_ code: Int32) { mclient_button(client, code) }
     func intent(_ code: Int32) { mclient_intent(client, code) }
     func disconnect() { mclient_disconnect(client) }
+    func keyframe() { mclient_keyframe(client) }
     /// UTF-8 into the host's frontmost app; "\u{8}" deletes backward, "\n" is Return.
     func text(_ s: String) {
-        var bytes = Array(s.utf8)
+        let bytes = Array(s.utf8)
         var i = 0
         while i < bytes.count {   // ≤ M_TEXT_MAX per message, never splitting a UTF-8 sequence
             var j = min(i + Int(M_TEXT_MAX), bytes.count)

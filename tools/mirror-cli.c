@@ -59,7 +59,14 @@ static int grab(void *ctx, const uint8_t **px, size_t *st) {
 }
 static void input(void *ctx, uint8_t type, const uint8_t *p, uint32_t n) {
     if (type == M_TOUCH && n >= 5) printf("input: touch phase=%d x=%.3f y=%.3f\n", p[0], ((p[1] << 8) | p[2]) / 65535.0, ((p[3] << 8) | p[4]) / 65535.0);
-    else if (n >= 1) printf("input: type=%d code=%d\n", type, p[0]);
+    else if (type == M_TEXT) {   // shown escaped: \b delete backward, \n return, \t tab
+        printf("input: text \"");
+        for (uint32_t i = 0; i < n; i++) {
+            if (p[i] == 8) printf("\\b"); else if (p[i] == 10) printf("\\n"); else if (p[i] == 9) printf("\\t");
+            else putchar(p[i]);
+        }
+        printf("\"\n");
+    } else if (n >= 1) printf("input: type=%d code=%d\n", type, p[0]);
     fflush(stdout);
 }
 static void session(void *ctx, int on, const char *client, int role) { printf("session %s: %s role=%d\n", on ? "start" : "end", client, role); fflush(stdout); }

@@ -261,6 +261,11 @@ verified on all five devices.
   `mirrord`, Emscripten (security scan). Trade-off: the page's code arrives over plain HTTP. Size L.
 - Proposed order: Mac app first (spike: universal OpenSSL + core on SERV2, viewer window against
   both phones); the web client after it, only if wanted (Q31, Q32).
+- **2026-11-26: Mac app first (user). Spike done** ([spikes/P5-mac-spike.md](spikes/P5-mac-spike.md)):
+  `mac/` + `scripts/build-mac.sh`, built on this Mac with the CLT, core unchanged. Pairing, viewing,
+  click/drag/wheel, typing and paste verified against `mirror-cli`'s host; the 4S viewed. Built
+  Intel-only for macOS 11+ (Homebrew's static OpenSSL); universal needs OpenSSL from source (scan
+  first). Next: hand test on both phones, Bonjour, universal OpenSSL, oldest macOS (Q31).
 
 ---
 
@@ -352,7 +357,7 @@ non-jailbreak view-only host on iOS 12 via ReplayKit.
    code has fallbacks, spikes/P3-text.md §6); the user tests the *client* IPA on the iPhone 5 /
    iPad mini later.
 3. **Phase 5 is now the Mac/web client investigation** (user, 2026-11-26, D-32; research/07 done:
-   Mac app easy, web client possible but large). Waiting on Q31/Q32. The connectors below are
+   Mac app easy, web client possible but large). Mac app first: **spike done** (spikes/P5-mac-spike.md). The connectors below are
    Phase 5b.
    **Phase 5b starts with existing connectors to the native apps** (Phone, Messages, contacts,
    notifications, calls incl. VoIP apps like Messenger), not with the user's own apps

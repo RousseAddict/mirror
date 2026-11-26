@@ -236,6 +236,8 @@ void mb_crumb(const char *s) {
     (void)!write(g_crumb_fd, s, strlen(s));
     (void)!write(g_crumb_fd, "\n", 1);
 }
+#include <TargetConditionals.h>
+#if TARGET_OS_IPHONE   // the Mac client has a real log; no file in ~/Documents there
 static void crumb_signal(int sig) {
     char b[32];
     int n = snprintf(b, sizeof b, "signal %d\n", sig);
@@ -253,3 +255,4 @@ __attribute__((constructor)) static void crumb_init(void) {
     int sigs[] = {SIGSEGV, SIGBUS, SIGILL, SIGABRT, SIGTRAP, SIGFPE};
     for (unsigned i = 0; i < sizeof sigs / sizeof *sigs; i++) signal(sigs[i], crumb_signal);
 }
+#endif

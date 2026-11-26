@@ -228,6 +228,51 @@ static void test_e2e(void) {
     uint8_t bogus[32];
     memset(bogus, 0xAB, 32);
     CHECK(mclient_connect(c, "127.0.0.1", port, M_AUTH_TRUSTED, NULL, 0, bogus, &g, err, sizeof err) == M_E_HOSTKEY, "changed host key refused");
+    {   // saved-host fallback: the IPv4 last reached is tried when the saved name fails
+        char buf[2048], line[400], hp[600];
+        CHECK(mclient_saved_hosts(c, buf, sizeof buf) == 1 && strstr(buf, " 127.0.0.1 127.0.0.1 test host\n") == NULL &&
+              strstr(buf, " 127.0.0.1 - test host\n"), "IP-addressed host: no separate fallback (%s)", buf);
+        snprintf(hp, sizeof hp, "%s/hosts.txt", cd);
+        FILE *f = fopen(hp, "r");
+        CHECK(f && fgets(line, sizeof line, f), "hosts file readable");
+        if (f) fclose(f);
+        char id[32], hx[80];
+        sscanf(line, "%31s %79s", id, hx);
+        f = fopen(hp, "w");   // a pre-fallback line (no ",ip"), name that won't resolve
+        fprintf(f, "%s %s %d mirror-test-nohost.invalid test host\n", id, hx, port);
+        fclose(f);
+        CHECK(mclient_saved_hosts(c, buf, sizeof buf) == 1 && strstr(buf, " mirror-test-nohost.invalid - test host\n"),
+              "old line read, no fallback IP (%s)", buf);
+        CHECK(mclient_connect(c, "mirror-test-nohost.invalid", port, M_AUTH_TRUSTED, NULL, 0, fp, &g, err, sizeof err) == M_E_PROTO,
+              "unresolvable name, no fallback: cannot reach (%s)", err);
+        f = fopen(hp, "w");
+        fprintf(f, "%s %s %d mirror-test-nohost.invalid,127.0.0.1 test host\n", id, hx, port);
+        fclose(f);
+        CHECK(mclient_connect(c, "mirror-test-nohost.invalid", port, M_AUTH_TRUSTED, NULL, 0, fp, &g, err, sizeof err) == 0,
+              "unresolvable name, fallback to last IPv4 (%s)", err);
+        mclient_disconnect(c);
+        mclient_run(c, NULL);   // drives the close and frees the session
+        CHECK(mclient_saved_hosts(c, buf, sizeof buf) == 1 && strstr(buf, " mirror-test-nohost.invalid 127.0.0.1 test host\n"),
+              "name kept, last IPv4 saved (%s)", buf);
+        f = fopen(hp, "r");
+        CHECK(f && fgets(line, sizeof line, f) && strstr(line, " mirror-test-nohost.invalid,127.0.0.1 test host"), "file line has ,ip");
+        if (f) fclose(f);
+
+        // the last address now answers with another key (DHCP gave it to another host)
+        char hd2[] = "/tmp/mirror-test-host2-XXXXXX";
+        CHECK(mkdtemp(hd2) != NULL, "second host dir");
+        hostctx h2 = {mhost_open(hd2, "other host"), mnet_listen(M_PORT + 101, 1), 0};
+        pthread_t th2;
+        pthread_create(&th2, NULL, serve_loop, &h2);
+        CHECK(mclient_connect(c, "mirror-test-nohost.invalid", M_PORT + 101, M_AUTH_TRUSTED, NULL, 0, fp, &g, err, sizeof err) == M_E_PROTO &&
+              strstr(err, "another device"), "fallback reaching another key: refused, not 'key changed' (%s)", err);
+        CHECK(mclient_connect(c, "127.0.0.1", M_PORT + 101, M_AUTH_TRUSTED, NULL, 0, fp, &g, err, sizeof err) == M_E_HOSTKEY,
+              "same key mismatch at the asked address: HOST KEY CHANGED");
+        h2.stop = 1;
+        shutdown(h2.lfd, SHUT_RDWR);
+        close(h2.lfd);
+        rm_flat(hd2);
+    }
     CHECK(mhost_revoke(hc.h, "00000000") == 0, "revoke non-match");
     char hx[65];
     mhex(mclient_fp(c), 32, hx);

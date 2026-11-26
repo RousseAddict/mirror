@@ -83,6 +83,10 @@
      - the Mac got "Host is down", and only an IPv6 link-local for the name;
      - once the 5s sent a packet itself, it answered pings again, at 3–5 s.
    - Proposal: keep the last IPv4 with each saved host and try it when the name fails, and retry longer while the host's radio wakes. See open-questions.md.
+   - **2026-11-26: the IPv4 fallback is done (D-31).**
+     - Tested in `core` unit tests, and on both phones with `mirror-cli`'s synthetic host and an unanswered `.local` name.
+     - Without a saved IP the connect fails after 5–7 s; with one it connects in ~5 s, almost all of it the failed name lookup.
+     - The retry for a host that answers no ARP is still open.
 9. The 5s has **no SIM** (Settings → Cellular: "No SIM"), which is half of Q29.
 10. **Lab:**
     - The 5s's AssistiveTouch button sits at the top centre. A tap there opens its menu, which covered the update alert; it was closed with a bottom-edge tap.

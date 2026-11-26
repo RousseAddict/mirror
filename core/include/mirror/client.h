@@ -26,6 +26,7 @@ const uint8_t *mclient_fp(mclient *c);
 // Blocking: TCP + TLS + auth. method = M_AUTH_TRUSTED / M_AUTH_PIN / M_AUTH_PASSWORD.
 // expect_fp (32 bytes) pins the host key; NULL = first contact (pin learnt on success).
 // Saves the host after PIN, or after password with remember=1. 0 = granted, else error code.
+// With expect_fp, if `host` can't be reached, the IPv4 last saved for that key is tried too.
 int mclient_connect(mclient *c, const char *host, int port, int method, const char *secret, int remember,
                     const uint8_t *expect_fp, mgrant *g, char *err, size_t errlen);
 // Blocking frame loop until the session ends. Call after a successful connect.
@@ -40,7 +41,7 @@ void mclient_text(mclient *c, const char *utf8, size_t len);    // ≤ M_TEXT_MA
 void mclient_stats(mclient *c, int *rtt_ms, uint64_t *rx_bytes);
 void mclient_disconnect(mclient *c);
 
-// saved hosts: lines "host_id fp_hex port addr name\n"
+// saved hosts: lines "host_id fp_hex port addr last_ipv4|- name\n"
 int mclient_saved_hosts(mclient *c, char *out, size_t cap);
 int mclient_saved_fp(mclient *c, const char *host_id, uint8_t fp[32]);  // 0 found
 int mclient_forget(mclient *c, const char *host_id);

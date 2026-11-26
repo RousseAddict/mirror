@@ -22,7 +22,8 @@ struct mclient {
     mconn *conn;   // guarded by mu
     int local_close;
     mgrant grant;
-    char addr[128];
+    char addr[128];      // what the caller asked for (name or IP)
+    char ip[48];         // the IPv4 actually reached, saved as the fallback for next time
     int port;
     int rtt_ms;          // guarded by mu
     uint64_t last_input; // guarded by mu: last touch/button/text (warm-link pings)
@@ -60,18 +61,60 @@ const uint8_t *mclient_fp(mclient *c) { return c->ident.fp; }
 // ---------------------------------------------------------------- saved hosts
 static void hosts_path(mclient *c, char *out, size_t cap) { snprintf(out, cap, "%s/hosts.txt", c->dir); }
 
+// File lines: "host_id fp_hex port addr[,last_ipv4] name". The ",ip" part is optional (files
+// written before it existed have none); a comma can't occur in a host name or an IPv4 address.
+typedef struct { char id[32], fp[80], addr[128], ip[48], name[128]; int port; } hostrec;
+
+static int parse_host(const char *line, hostrec *r) {
+    char a[180];
+    int n = 0;
+    memset(r, 0, sizeof *r);
+    if (sscanf(line, "%31s %79s %d %179s %n", r->id, r->fp, &r->port, a, &n) < 4) return -1;
+    char *comma = strchr(a, ',');
+    if (comma) {
+        *comma = 0;
+        snprintf(r->ip, sizeof r->ip, "%s", comma + 1);
+    }
+    snprintf(r->addr, sizeof r->addr, "%s", a);
+    if (n > 0) snprintf(r->name, sizeof r->name, "%s", line + n);
+    r->name[strcspn(r->name, "\r\n")] = 0;
+    if (!r->name[0]) snprintf(r->name, sizeof r->name, "%s", r->addr);
+    return 0;
+}
+
 int mclient_saved_hosts(mclient *c, char *out, size_t cap) {
-    char p[600];
+    char p[600], line[400];
     hosts_path(c, p, sizeof p);
     out[0] = 0;
     FILE *f = fopen(p, "r");
     if (!f) return 0;
-    size_t n = fread(out, 1, cap - 1, f);
-    out[n] = 0;
-    fclose(f);
+    size_t used = 0;
     int lines = 0;
-    for (size_t i = 0; i < n; i++) lines += out[i] == '\n';
+    hostrec r;
+    while (fgets(line, sizeof line, f)) {
+        if (parse_host(line, &r)) continue;
+        int k = snprintf(out + used, cap - used, "%s %s %d %s %s %s\n", r.id, r.fp, r.port, r.addr,
+                         r.ip[0] ? r.ip : "-", r.name);
+        if (k < 0 || (size_t)k >= cap - used) { out[used] = 0; break; }
+        used += (size_t)k;
+        lines++;
+    }
+    fclose(f);
     return lines;
+}
+
+// the last IPv4 saved for the host with this key ("" if none)
+static void saved_ip(mclient *c, const uint8_t fp[32], char *out, size_t cap) {
+    char p[600], line[400], hx[65];
+    hostrec r;
+    out[0] = 0;
+    mhex(fp, 32, hx);
+    hosts_path(c, p, sizeof p);
+    FILE *f = fopen(p, "r");
+    if (!f) return;
+    while (fgets(line, sizeof line, f))
+        if (!parse_host(line, &r) && !strcmp(r.fp, hx)) { snprintf(out, cap, "%s", r.ip); break; }
+    fclose(f);
 }
 
 int mclient_saved_fp(mclient *c, const char *host_id, uint8_t fp[32]) {
@@ -119,7 +162,10 @@ static void save_host(mclient *c) {
     mhex(c->grant.host_fp, 32, hx);
     snprintf(name, sizeof name, "%s", c->grant.host_name);
     for (char *q = name; *q; q++) if ((unsigned char)*q < 32) *q = ' ';
-    snprintf(line, sizeof line, "%s %s %d %s %s\n", c->grant.host_id, hx, c->port, c->addr, name);
+    char addr[180];
+    if (c->ip[0] && strcmp(c->ip, c->addr)) snprintf(addr, sizeof addr, "%s,%s", c->addr, c->ip);
+    else snprintf(addr, sizeof addr, "%s", c->addr);
+    snprintf(line, sizeof line, "%s %s %d %s %s\n", c->grant.host_id, hx, c->port, addr, name);
     rewrite_hosts(c, c->grant.host_id, line);
 }
 
@@ -147,9 +193,21 @@ int mclient_connect(mclient *c, const char *host, int port, int method, const ch
                     const uint8_t *expect_fp, mgrant *g, char *err, size_t errlen) {
     memset(&c->grant, 0, sizeof c->grant);
     snprintf(c->addr, sizeof c->addr, "%s", host);
+    c->ip[0] = 0;
     c->port = port;
-    int fd = mnet_connect(host, port, 8000);
+    // A saved host also has the IPv4 it was last reached at: try it when the address fails (a
+    // .local name doesn't resolve over a VPN, or mDNS misses a dozing host).
+    char last[48] = "";
+    if (expect_fp) saved_ip(c, expect_fp, last, sizeof last);
+    int alt = last[0] && strcmp(last, host), via_last = 0;
+    int fd = mnet_connect(host, port, alt ? 5000 : 8000);
+    if (fd < 0 && alt) {
+        fd = mnet_connect(last, port, 5000);
+        via_last = fd >= 0;
+    }
     if (fd < 0) return fail(err, errlen, M_E_PROTO, "cannot reach host");
+    mnet_peer_ip(fd, c->ip, sizeof c->ip);
+    if (c->ip[0] == '?') c->ip[0] = 0;
     mconn *k = mconn_new(fd, c->ssl, 0);
     if (!k) return fail(err, errlen, M_E_PROTO, "out of memory");
     int code = M_E_PROTO;
@@ -160,7 +218,10 @@ int mclient_connect(mclient *c, const char *host, int port, int method, const ch
     uint8_t fp_h[32];
     if (mconn_peer_fp(k, fp_h)) { code = fail(err, errlen, M_E_PROTO, "no host key"); goto bad; }
     if (expect_fp && CRYPTO_memcmp(expect_fp, fp_h, 32)) {
-        code = fail(err, errlen, M_E_HOSTKEY, "HOST KEY CHANGED: refusing to connect");
+        // Refused either way. At the fallback address it usually means the IP now belongs to
+        // another device (DHCP), so it isn't reported as a changed key.
+        code = via_last ? fail(err, errlen, M_E_PROTO, "cannot reach host (another device has its last address)")
+                        : fail(err, errlen, M_E_HOSTKEY, "HOST KEY CHANGED: refusing to connect");
         goto bad;
     }
     memcpy(c->grant.host_fp, fp_h, 32);

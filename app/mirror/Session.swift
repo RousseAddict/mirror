@@ -12,9 +12,10 @@ final class ClientCore {
         handle = mclient_open(dir, UIDevice.current.name, String(cString: m), "iOS " + UIDevice.current.systemVersion)
     }
 
-    struct SavedHost { let id: String; let fp: String; let port: Int32; let addr: String; let name: String }
+    /// `ip`: the IPv4 it was last reached at ("" unknown). libmirror tries it when `addr` fails.
+    struct SavedHost { let id: String; let fp: String; let port: Int32; let addr: String; let ip: String; let name: String }
 
-    /// lines "host_id fp_hex port addr name"
+    /// lines "host_id fp_hex port addr last_ipv4|- name"
     func savedHosts() -> [SavedHost] {
         guard let h = handle else { return [] }
         var buf = [CChar](repeating: 0, count: 16384)
@@ -22,9 +23,10 @@ final class ClientCore {
         var out: [SavedHost] = []
         for line in String(cString: buf).components(separatedBy: "\n") {
             let p = line.components(separatedBy: " ")
-            guard p.count >= 4 else { continue }
-            let name = p.count > 4 ? p[4...].joined(separator: " ") : p[3]
-            out.append(SavedHost(id: p[0], fp: p[1], port: Int32(p[2]) ?? Int32(M_PORT), addr: p[3], name: name))
+            guard p.count >= 5 else { continue }
+            let name = p.count > 5 ? p[5...].joined(separator: " ") : p[3]
+            out.append(SavedHost(id: p[0], fp: p[1], port: Int32(p[2]) ?? Int32(M_PORT), addr: p[3],
+                                 ip: p[4] == "-" ? "" : p[4], name: name))
         }
         return out
     }

@@ -201,7 +201,8 @@ host-side intent.
 > typing (Unicode), zoom, stats line, auto-reconnect, password login, trusted list, revoke
 > (ends the live session), audit log, all exercised through the app UI on both phones.
 > **2026-11-25:** passcode unlock (INP-8d) and typing across apps (INP-6b) done on both phones
-> ([spikes/P3-passcode-typing.md](spikes/P3-passcode-typing.md)).
+> ([spikes/P3-passcode-typing.md](spikes/P3-passcode-typing.md)). **2026-11-26:** saved hosts
+> fall back to their last IPv4 (D-31).
 > Open: iPhone 5 / iPad mini as clients (Phase 4, no SSH); a throttled-link backpressure test
 > (no link shaper on the phones); touch latency on an idle 4S radio (warm pings: ~88 ms median).
 
@@ -283,8 +284,9 @@ Client side: remote templates (media, d-pad, list, search, generic form) chosen 
     interface**, a VPN tunnel included, and doesn't filter by source address (the peer IP is only
     logged). The client resolves **IPv4 only**. So an IPv4 VPN in which the two phones can reach each
     other works with "Connect by address" (PIN or host password each time).
-  - Bonjour and saved `.local` names don't cross a VPN: same gap as the last-IPv4 fallback item
-    in open-questions.md.
+  - Bonjour and `.local` names don't cross a VPN. Saved hosts also keep the last IPv4 they were
+    reached at and try it when the name fails (D-31, ~5 s extra), so a host last reached at its
+    home-LAN IP is found again through a VPN that routes the home LAN.
   - Easiest first check: a VPN server on the home router, the client phone off-site, the host
     on home Wi-Fi with no VPN of its own; connect to the host's LAN IP.
   - Never port-forward 5959 to the internet: pairing from outside was postponed (Q5).
@@ -341,5 +343,6 @@ non-jailbreak view-only host on iOS 12 via ReplayKit.
 4. Small leftovers: a link-shaper backpressure test. **Done 2026-11-25:** INP-8d (passcode unlock:
    keypad + taps, after fixing a SpringBoard crash) and INP-6b (typing in Safari, web pages,
    Settings, Spotlight on both phones), spikes/P3-passcode-typing.md, D-30. New from it: saved
-   hosts by `.local` name fail while the host's radio dozes (fallback to the last IP, open
-   question); iOS 6 web pages that submit on an Enter key event.
+   hosts by `.local` name fail while the host's radio dozes; iOS 6 web pages that submit on an
+   Enter key event. **Done 2026-11-26:** saved hosts fall back to their last IPv4 (D-31; also
+   helps over a VPN), installed on both phones. Still open: a dozing host that answers no ARP.

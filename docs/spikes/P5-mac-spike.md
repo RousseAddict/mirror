@@ -97,9 +97,50 @@
 4. The app is ad-hoc signed: it opens directly when built on this Mac. Copied to another Mac, the
    first launch needs right-click → Open.
 
+## Round 2: the phones window (2026-11-26)
+The connect window was rebuilt as the mockup ([research/08](../research/08-mac-connect-window.md),
+C1–C8, D-34). Tested on this Mac:
+- **Hosts:** `mirror-cli host <dir> -p 6959 -pin -password …`.
+- **Phones on the network:** two services advertised with `dns-sd -R` (one with the test host's
+  ID, one unknown), for about 30 s.
+- **Checks:** the new self-test commands (`ui`, `expect`, `waitfor`, `waitframe`, `snapconnect`,
+  `dump`), with window snapshots checked by eye.
+- **The real phones were never contacted:** Bonjour browsing only, so the 5s showed up in Nearby
+  as "iPhone (2)".
+
+| Check | Result |
+|---|---|
+| First launch, nothing around (`MIRROR_NO_BONJOUR=1`) | ✅ "No phones yet", Add by Address…, Connect disabled |
+| "+" → address → Next → code sheet "Pair with 127.0.0.1" | ✅ |
+| Wrong code | ✅ "Wrong code…" in the sheet, the sheet stays open |
+| Code ↔ password links | ✅ |
+| Right code | ✅ pairs, viewer opens; the phone is now under My phones |
+| Phones window while the viewer is open | ✅ row "Viewer open", button **Show Window**, line "One phone at a time for now" |
+| Wrong password, then right one at once | ✅ "Too many tries. Try again in 2 seconds." (the host's backoff); after 2.5 s it connects |
+| Password, "Remember this Mac" off | ✅ session works, nothing saved |
+| Password, remembered | ✅ saved |
+| Saved phone, host down | ✅ row **Not reachable**, line "Couldn't reach … Check that Host is on…", **Try Again**; selecting another row clears it |
+| Host forgot this Mac (its `trusted.txt` moved away) | ✅ alert "doesn't trust this Mac anymore" → **Pair Again…** → code sheet → pairs |
+| Host with a new identity on the same port | ✅ alert "identity has changed" |
+| Bonjour: the saved host's ID advertised | ✅ the saved row shows **Online** and Connect uses Bonjour's address (trusted session in the host log) |
+| Bonjour: an unknown phone | ✅ under Nearby, "Not paired", button **Pair…**, sheet "Pair with Kitchen iPhone" |
+| Forget → Cancel / Forget | ✅ kept / removed (and it reappears under Nearby, since Bonjour still sees it) |
+| Viewer input after the rewrite | ✅ tap, "Hé" + Return, Home received by the test host |
+
+**Findings:**
+1. **Bonjour services this Mac registers itself resolve to 127.0.0.1.** A real phone resolves to its
+   LAN address (the 5s: 192.168.0.59). The first resolve can return the host name before the IPv4.
+2. **macOS won't quit while a sheet is attached** (`NSApp.terminate` does nothing). A test that
+   leaves a sheet open hangs at `quit`; the self-test now cancels the sheet first, then fails after
+   3 s if the app is still up.
+3. **The host's password backoff counts per IP** and survives across sessions until the host
+   restarts. Repeated tests from 127.0.0.1 hit it.
+4. **Not tried by hand:** the right-click menu (Show Key and ID…, Copy Address, Pair Again…), the
+   Return key and double-click with a real mouse, and pairing with a real phone.
+
 ## Next (Phase 5, Mac)
 - Try it by hand on both phones: trackpad scrolling feel, typing in apps, the 5s.
-- Bonjour in the connect window (`NetServiceBrowser`, `_mirror._tcp`).
+- ~~A clearer connect window, Bonjour included~~: done (round 2 above).
 - A shorter stats display.
 - A universal OpenSSL (scan, then build x86_64 + arm64) and a decision on the oldest macOS (Q31).
 - Optional: several hosts at once (per-session glue).

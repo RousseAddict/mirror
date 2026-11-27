@@ -266,6 +266,10 @@ verified on all five devices.
   click/drag/wheel, typing and paste verified against `mirror-cli`'s host; the 4S viewed. Built
   Intel-only for macOS 11+ (Homebrew's static OpenSSL); universal needs OpenSSL from source (scan
   first). Next: hand test on both phones, Bonjour, universal OpenSSL, oldest macOS (Q31).
+- **2026-11-26: the connect window is "not intuitive" (user).** Plan C1–C8 + mockup in
+  [research/08](research/08-mac-connect-window.md): one list (My phones + Nearby via Bonjour), one
+  default button that follows the selection, pairing in a sheet. **Built the same day as the mockup**
+  (Q33, D-34; tests in spikes/P5-mac-spike.md round 2). Next: try it on both phones.
 
 ---
 

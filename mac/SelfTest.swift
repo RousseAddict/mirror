@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 
 /// `Mirror --selftest script.txt`: drives the real windows from a script, one command per line,
 /// and logs to stderr. Mouse and keyboard events are built as NSEvents and handed to the screen
@@ -9,6 +10,7 @@ import AppKit
 ///     password <addr[:port]> <pw>     new host with the host password
 ///     trusted <addr>                  saved host (waits for the first frame)
 ///     wait <ms>
+///     waitframe [secs]                a viewer is drawing (after a pairing driven with `ui`)
 ///     tap <x> <y>                     0..1 of the host screen
 ///     drag <x1> <y1> <x2> <y2>        12 moves, 16 ms apart
 ///     wheel <dy> <n>                  n pixel scroll events (no phase, like a mouse wheel)
@@ -16,6 +18,14 @@ import AppKit
 ///     paste <text>                    through a private pasteboard
 ///     button home|lock|unlock|volup|voldown|refresh
 ///     snap <file.png>                 the viewer window as drawn
+///     snapconnect <file.png>          the phones window (and its sheet) as drawn
+///     connectwin                      bring the phones window back (as File → Connect…, no focus)
+///     ui <cmd> [arg]                  phones window: add [addr] | next | code <digits> | password [pw] |
+///                                     usecode | remember on|off | cancel | select <name> | primary | forget |
+///                                     alert <index>
+///     dump                            log the phones window's rows, line, button, sheet/alert
+///     expect <text>                   fail unless the dump contains <text>
+///     waitfor <secs> <text>           wait until the dump contains <text> (Bonjour is asynchronous)
 ///     close | quit
 final class SelfTest {
     private let lines: [String]
@@ -44,7 +54,7 @@ final class SelfTest {
     private var screen: ScreenView? { return app.viewer?.screen }
 
     private func step(_ i: Int) {
-        guard i < lines.count else { log("done"); NSApp.terminate(nil); return }
+        guard i < lines.count else { log("done"); quit(); return }
         let line = lines[i].trimmingCharacters(in: .whitespaces)
         let next = { (delay: Double) in self.after(delay) { self.step(i + 1) } }
         if line.isEmpty || line.hasPrefix("#") { next(0); return }
@@ -61,6 +71,8 @@ final class SelfTest {
             waitFrame(15) { next(0) }
         case "wait":
             next((Double(rest) ?? 0) / 1000)
+        case "waitframe":   // a viewer is up and drawing (after a pairing driven with ui)
+            waitFrame(Double(rest) ?? 15) { next(0) }
         case "tap":
             guard let s = screen, p.count >= 3, let pt = windowPoint(p[1], p[2]) else { fail("no viewer"); return }
             mouse(.leftMouseDown, pt, s)
@@ -113,15 +125,62 @@ final class SelfTest {
             guard let v = app.viewer else { fail("no viewer"); return }
             log(v.snap(rest) ? "snap \(rest) (\(v.frames) frames so far)" : "snap failed")
             next(0)
+        case "snapconnect":
+            guard let c = app.connect else { fail("no phones window"); return }
+            log(c.snap(rest) ? "snapconnect \(rest)" : "snapconnect failed")
+            next(0)
+        case "connectwin":
+            app.connect?.reload()
+            app.connect?.window?.orderFront(nil)
+            next(0.3)
+        case "ui":
+            guard p.count >= 2, let c = app.connect else { fail("usage"); return }
+            let arg = p.count > 2 ? p[2...].joined(separator: " ") : ""
+            guard c.testUI(p[1], arg) else { fail("ui \(rest): not possible now\n" + c.describe()); return }
+            next(0.4)
+        case "windows":   // what could keep the app from quitting
+            var out = ["modal: \(NSApp.modalWindow.map { "\($0)" } ?? "none")"]
+            for w in NSApp.windows {
+                out.append("\(type(of: w)) \"\(w.title)\" visible=\(w.isVisible) sheet=\(w.isSheet) attached=\(w.attachedSheet != nil) secure=\(IsSecureEventInputEnabled())")
+            }
+            log("\n" + out.joined(separator: "\n"))
+            next(0)
+        case "dump":
+            log("\n" + (app.connect?.describe() ?? "(no phones window)"))
+            next(0)
+        case "expect":
+            let d = app.connect?.describe() ?? ""
+            guard d.contains(rest) else { fail("expected \"\(rest)\" in:\n" + d); return }
+            log("ok: \(rest)")
+            next(0)
+        case "waitfor":
+            guard p.count >= 3, let secs = Double(p[1]) else { fail("usage"); return }
+            let text = p[2...].joined(separator: " ")
+            let deadline = Date().addingTimeInterval(secs)
+            func poll() {
+                let d = app.connect?.describe() ?? ""
+                if d.contains(text) { log("ok: \(text)"); next(0); return }
+                if Date() > deadline { fail("timed out waiting for \"\(text)\" in:\n" + d); return }
+                after(0.2, poll)
+            }
+            poll()
         case "close":
             app.viewer?.window?.close()
             next(0.5)
         case "quit":
             log("done")
-            NSApp.terminate(nil)
+            quit()
         default:
             fail("unknown command \(p[0])")
         }
+    }
+
+    /// A sheet left open blocks NSApp.terminate (macOS won't quit over a sheet): cancel it, and say so
+    /// if the app still doesn't quit.
+    private func quit() {
+        app.connect?.sheet?.cancel(nil)
+        NSApp.terminate(nil)
+        after(3) { self.log("FAIL the app didn't quit"); exit(1) }
     }
 
     private func waitFrame(_ secs: Double, then f: @escaping () -> Void) {

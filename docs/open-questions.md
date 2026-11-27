@@ -59,6 +59,7 @@
 
 | # | Question | Answer (2026-11-24) | Recorded in |
 |---|---|---|---|
+| Q33 | Mac connect window: which of C1–C8 to build, which wording, auto-submit? | **All of them, as the mockup** (2026-11-26: "it's good build it like the mock up it's perfect"): the mockup's wording, no auto-submit. Implemented the same day. | research/08 §5, D-34 |
 | Q26 | Phase 4: host checks on the iPhone 5 (iOS 7) / iPad mini (iOS 8)? | **Skipped** ("ok skip the host part, i'll test the client later"). iOS 7/8 hosts stay untested; the user will try the client IPA on those devices. | plan.md Phase 4 |
 | Q23 | iOS 12: the full app (unsandboxed) and the client-only app keep saved hosts in different places | **Accepted** as is: "i dont see huge problem there it's expected the sandbox things". | D-22 |
 | Q25 | iOS 6 first setup needs one restart before the host toggle works | **Accepted** (same answer). | D-21 |

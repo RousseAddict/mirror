@@ -1,6 +1,6 @@
 import AppKit
 
-/// Mac client (Phase 5 spike, spikes/P5-mac-spike.md): one connect window, one viewer at a time.
+/// Mac client (Phase 5, spikes/P5-mac-spike.md): the phones window (research/08), one viewer at a time.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var connect: ConnectWindowController?
     private(set) var viewer: ViewerWindowController?
@@ -19,6 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let c = ConnectWindowController()
         c.canConnect = { [weak self] in self?.viewer == nil && Session.current == nil }
         c.onConnected = { [weak self] s in self?.openViewer(s) }
+        c.showViewer = { [weak self] in
+            guard let self = self, let v = self.viewer else { return }
+            if self.selfTest == nil { v.showWindow(nil) } else { v.window?.orderFront(nil) }
+        }
         connect = c
         // --selftest <script>: drive the UI from a script, without taking the focus (SelfTest.swift)
         let args = CommandLine.arguments
@@ -44,10 +48,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         v.onClose = { [weak self] in
             guard let self = self else { return }
             self.viewer = nil
+            self.connect?.openHostID = nil
             self.connect?.reload()
             if self.selfTest == nil { self.connect?.showWindow(nil) } else { self.connect?.window?.orderFront(nil) }
         }
         viewer = v
+        connect?.openHostID = s.hostID   // the phones window shows it as "Viewer open" (C8)
         connect?.window?.orderOut(nil)
         if selfTest != nil { v.window?.orderFront(nil) } else { v.showWindow(nil) }
     }

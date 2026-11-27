@@ -13,7 +13,13 @@ final class NearbyBrowser: NSObject, NetServiceBrowserDelegate, NetServiceDelega
     private var dupes: [NetService] = []
     private var info: [ObjectIdentifier: Found] = [:]
 
-    var found: [Found] { return services.compactMap { info[ObjectIdentifier($0)] } }
+    /// MIRROR_BONJOUR_ONLY="Name1,Name2": list only these services (staged screenshots, without the real phones).
+    private let only: Set<String>? = ProcessInfo.processInfo.environment["MIRROR_BONJOUR_ONLY"]
+        .map { Set($0.components(separatedBy: ",")) }
+
+    var found: [Found] {
+        return services.compactMap { info[ObjectIdentifier($0)] }.filter { only?.contains($0.name) ?? true }
+    }
 
     func start() {
         browser.delegate = self

@@ -19,6 +19,8 @@ import Carbon
 ///     button home|lock|unlock|volup|voldown|refresh
 ///     snap <file.png>                 the viewer window as drawn
 ///     snapconnect <file.png>          the phones window (and its sheet) as drawn
+///     shot connect|viewer <file.png>  the same with the window shadow (README screenshots)
+///     activate                        bring the app forward (key windows draw their accent colour)
 ///     connectwin                      bring the phones window back (as File → Connect…, no focus)
 ///     ui <cmd> [arg]                  phones window: add [addr] | next | code <digits> | password [pw] |
 ///                                     usecode | remember on|off | cancel | select <name> | primary | forget |
@@ -129,6 +131,19 @@ final class SelfTest {
             guard let c = app.connect else { fail("no phones window"); return }
             log(c.snap(rest) ? "snapconnect \(rest)" : "snapconnect failed")
             next(0)
+        case "shot":
+            guard p.count >= 3 else { fail("usage"); return }
+            let ok: Bool
+            if p[1] == "viewer", let w = app.viewer?.window { ok = snapWindows([w], to: p[2], shadow: true) }
+            else if p[1] == "connect", let c = app.connect { ok = c.snap(p[2], shadow: true) }
+            else { fail("shot \(p[1]): no such window"); return }
+            log(ok ? "shot \(p[2])" : "shot failed")
+            next(0)
+        case "activate":
+            NSApp.activate(ignoringOtherApps: true)
+            if let w = app.viewer?.window, w.isVisible { w.makeKeyAndOrderFront(nil) }
+            else { app.connect?.window?.makeKeyAndOrderFront(nil) }
+            next(0.5)
         case "connectwin":
             app.connect?.reload()
             app.connect?.window?.orderFront(nil)

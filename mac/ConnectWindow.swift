@@ -129,7 +129,6 @@ final class ConnectWindowController: NSWindowController, NSTableViewDataSource, 
         let lineRow = NSStackView(views: [lineSpinner, lineIcon, line])
         lineRow.spacing = 6
         lineRow.alignment = .centerY
-        lineRow.setHuggingPriority(.defaultLow, for: .horizontal)
 
         primary.bezelStyle = .rounded
         primary.keyEquivalent = "\r"
@@ -141,6 +140,9 @@ final class ConnectWindowController: NSWindowController, NSTableViewDataSource, 
         let bar = NSStackView(views: [plusMinus, lineRow, primary])
         bar.spacing = 12
         bar.alignment = .centerY
+        bar.distribution = .fill   // the status line takes the slack: the button sits flush right
+        plusMinus.setContentHuggingPriority(.required, for: .horizontal)
+        lineRow.setHuggingPriority(NSLayoutConstraint.Priority(1), for: .horizontal)
         bar.translatesAutoresizingMaskIntoConstraints = false
 
         content.addSubview(scroll)
@@ -183,6 +185,10 @@ final class ConnectWindowController: NSWindowController, NSTableViewDataSource, 
             near.append(Phone(key: "n:" + (f.id.isEmpty ? f.name : f.id), name: f.name, addr: f.connectAddr, port: f.port,
                               shown: f.ipv4 ?? f.host, online: true, saved: nil, hostID: f.id))
         }
+        // By name: the saved-hosts file moves a phone to its end at each connect, which would reshuffle the list
+        let byName = { (a: Phone, b: Phone) in a.name.localizedStandardCompare(b.name) == .orderedAscending }
+        mine.sort(by: byName)
+        near.sort(by: byName)
         rows = []
         if !mine.isEmpty {
             rows.append(.header("My phones", searching: false))
@@ -633,17 +639,19 @@ final class ConnectWindowController: NSWindowController, NSTableViewDataSource, 
     var statusText: String { return line.stringValue + (sheet.map { " / " + $0.describe() } ?? "") }
 
     /// The window and its sheet as drawn (own windows: no screen-recording permission needed).
-    func snap(_ path: String) -> Bool {
+    func snap(_ path: String, shadow: Bool = false) -> Bool {
         guard let w = window else { return false }
-        return snapWindows([w.attachedSheet, w].compactMap { $0 }, to: path)
+        return snapWindows([w.attachedSheet, w].compactMap { $0 }, to: path, shadow: shadow)
     }
 }
 
-/// Front-to-back list of this app's windows → one PNG.
-func snapWindows(_ windows: [NSWindow], to path: String) -> Bool {
+/// Front-to-back list of this app's windows → one PNG. `shadow`: with the window shadow, on a
+/// transparent background (README screenshots).
+func snapWindows(_ windows: [NSWindow], to path: String, shadow: Bool = false) -> Bool {
     var ids: [UnsafeRawPointer?] = windows.map { UnsafeRawPointer(bitPattern: UInt($0.windowNumber)) }
+    let opts: CGWindowImageOption = shadow ? [.bestResolution] : [.boundsIgnoreFraming, .bestResolution]
     guard let arr = CFArrayCreate(nil, &ids, ids.count, nil),
-          let img = CGImage(windowListFromArrayScreenBounds: .null, windowArray: arr, imageOption: [.boundsIgnoreFraming, .bestResolution]),
+          let img = CGImage(windowListFromArrayScreenBounds: .null, windowArray: arr, imageOption: opts),
           let dst = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, "public.png" as CFString, 1, nil)
     else { return false }
     CGImageDestinationAddImage(dst, img, nil)

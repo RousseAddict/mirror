@@ -46,6 +46,7 @@ final class PhoneSheet: NSObject, NSTextFieldDelegate {
         spinner.style = .spinning
         spinner.controlSize = .small
         spinner.isDisplayedWhenStopped = false
+        spinner.isHidden = true
         show(mode)
     }
 
@@ -180,6 +181,7 @@ final class PhoneSheet: NSObject, NSTextFieldDelegate {
             b.isBordered = false
             b.attributedTitle = NSAttributedString(string: l.0, attributes: [
                 .foregroundColor: NSColor.linkColor, .font: NSFont.systemFont(ofSize: 12)])
+            b.setContentCompressionResistancePriority(.required, for: .horizontal)
             s.addView(b, in: .leading)
         }
         cancelButton = NSButton(title: "Cancel", target: self, action: #selector(cancel(_:)))
@@ -227,8 +229,16 @@ final class PhoneSheet: NSObject, NSTextFieldDelegate {
     }
 
     func setAddress(_ s: String) { addrField.stringValue = s; updateOK() }
-    func setCode(_ s: String) { codeField.stringValue = PhoneSheet.digits(s); updateOK() }
-    func setPassword(_ s: String) { pwField.stringValue = s; updateOK() }
+    func setCode(_ s: String) {
+        codeField.stringValue = PhoneSheet.digits(s)
+        codeField.currentEditor()?.selectedRange = NSRange(location: codeField.stringValue.count, length: 0)
+        updateOK()
+    }
+    func setPassword(_ s: String) {
+        pwField.stringValue = s
+        pwField.currentEditor()?.selectedRange = NSRange(location: s.count, length: 0)
+        updateOK()
+    }
     func setRemember(_ on: Bool) { remember.state = on ? .on : .off }
 
     private func updateOK() {
@@ -242,6 +252,7 @@ final class PhoneSheet: NSObject, NSTextFieldDelegate {
 
     private func setBusy(_ b: Bool) {
         busy = b
+        spinner.isHidden = !b   // hidden views leave the stack: the link keeps its room
         if b { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
         for f in [addrField, codeField, pwField] as [NSTextField] { f.isEnabled = !b }
         remember.isEnabled = !b

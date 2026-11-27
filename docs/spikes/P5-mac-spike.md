@@ -135,7 +135,11 @@ C1–C8, D-34). Tested on this Mac:
    3 s if the app is still up.
 3. **The host's password backoff counts per IP** and survives across sessions until the host
    restarts. Repeated tests from 127.0.0.1 hit it.
-4. **Not tried by hand:** the right-click menu (Show Key and ID…, Copy Address, Pair Again…), the
+4. **The saved-hosts file moves a phone to its end at every connect** (the line is rewritten), so
+   the list reshuffled. Found while taking the README screenshots; both sections are now sorted
+   by name. Also fixed then: the default button sits flush right, the password-sheet link no
+   longer truncates (the idle spinner took its room), and the cursor goes after a typed code.
+5. **Not tried by hand:** the right-click menu (Show Key and ID…, Copy Address, Pair Again…), the
    Return key and double-click with a real mouse, and pairing with a real phone.
 
 ## Next (Phase 5, Mac)

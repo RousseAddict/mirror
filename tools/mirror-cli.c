@@ -1,7 +1,9 @@
 // mirror-cli — test host (synthetic screen) and test client for libmirror.
 //
-//   mirror-cli host <datadir> [-p port] [-fps n] [-pin] [-password pw]
-//       synthetic 640x960 animated screen; -pin opens a pairing window and prints the PIN
+//   mirror-cli host <datadir> [-p port] [-fps n] [-pin] [-password pw] [-name name] [-screen file]
+//       synthetic 640x960 animated screen; -pin opens a pairing window and prints the PIN;
+//       -name: the host name clients see; -screen: a fixed screen instead, raw 640x960 BGRA
+//       (scripts/mac-screenshots.sh makes one from a picture)
 //   mirror-cli connect <datadir> <addr> [-p port] (-pin PIN | -password PW [-remember] | -trusted ID)
 //       [-frames n] [-png out.png] [-stats] [-hold ms] then input actions, run in the given order
 //       ~1.5 s apart: -tap x,y  -drag x1,y1,x2,y2  -text "utf8" (\b = delete backward, \n = return)  -home  -lock
@@ -43,8 +45,16 @@ static int write_png(const char *path, const uint8_t *fb, int w, int h, size_t s
 #define SW 640
 #define SH 960
 static uint8_t g_fb[SW * SH * 4];
+static uint8_t *g_screen;   // -screen: a fixed picture instead of the animation
 static int grab(void *ctx, const uint8_t **px, size_t *st) {
     static int t;
+    if (g_screen) {   // the picture, with one pixel's blue nudged each frame so frames keep flowing like a live screen
+        memcpy(g_fb, g_screen, sizeof g_fb);
+        g_fb[0] ^= (uint8_t)(++t & 1);
+        *px = g_fb;
+        *st = SW * 4;
+        return 0;
+    }
     t++;
     for (int y = 0; y < SH; y++)
         for (int x = 0; x < SW; x++) {
@@ -77,14 +87,25 @@ static void *serve(void *a) { job *j = a; mhost_serve(j->h, j->fd, j->io); free(
 static int cmd_host(int argc, char **argv) {
     const char *dir = argv[2];
     int port = M_PORT, fps = 10, pin = 0;
-    const char *pw = NULL;
+    const char *pw = NULL, *name = "mirror-cli host", *screen = NULL;
     for (int i = 3; i < argc; i++) {
         if (!strcmp(argv[i], "-p") && i + 1 < argc) port = atoi(argv[++i]);
         else if (!strcmp(argv[i], "-fps") && i + 1 < argc) fps = atoi(argv[++i]);
         else if (!strcmp(argv[i], "-pin")) pin = 1;
         else if (!strcmp(argv[i], "-password") && i + 1 < argc) pw = argv[++i];
+        else if (!strcmp(argv[i], "-name") && i + 1 < argc) name = argv[++i];
+        else if (!strcmp(argv[i], "-screen") && i + 1 < argc) screen = argv[++i];
     }
-    mhost *h = mhost_open(dir, "mirror-cli host");
+    if (screen) {
+        FILE *f = fopen(screen, "rb");
+        g_screen = malloc(SW * SH * 4);
+        if (!f || !g_screen || fread(g_screen, 1, SW * SH * 4, f) != SW * SH * 4) {
+            fprintf(stderr, "-screen: need a raw %dx%d BGRA file (%d bytes)\n", SW, SH, SW * SH * 4);
+            return 1;
+        }
+        fclose(f);
+    }
+    mhost *h = mhost_open(dir, name);
     if (!h) { fprintf(stderr, "cannot open host state in %s\n", dir); return 1; }
     char sh[10], st[256];
     mfp_short(mhost_fp(h), sh);

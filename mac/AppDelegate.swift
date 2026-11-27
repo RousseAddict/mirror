@@ -8,6 +8,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.mainMenu = AppDelegate.buildMenu()
+        // MIRROR_APPEARANCE=light|dark: screenshots in either theme (scripts/mac-screenshots.sh)
+        switch ProcessInfo.processInfo.environment["MIRROR_APPEARANCE"] {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: break
+        }
         guard ClientCore.shared.handle != nil else {
             let a = NSAlert()
             a.messageText = "Mirror can't start"

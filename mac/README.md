@@ -12,7 +12,7 @@ finger, your keyboard as its keyboard.
 
 It's the Mac version of the client in the Mirror iPhone app. It speaks the same protocol, with the
 same encryption and the same pairing, and its C core is the same code. The phone you control runs
-Mirror with **Host** turned on (iOS 6 to 12, jailbroken, see [the project docs](../docs/README.md)).
+Mirror with **Host** turned on (iOS 6 to 12, jailbroken, see [the main README](../README.md)).
 
 - **Finds your phones by itself** on the Wi-Fi, and remembers the ones you've paired.
 - **Pairs with the 6-digit code** the phone shows, or with the phone's password.

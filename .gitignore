@@ -1,9 +1,13 @@
 lab/.env
 lab/bin/
 lab/out/
-build/
+# build outputs stay local, except the IPAs (the downloads the README points to)
+build/*
+!build/ipa/
 *.o
 *.dSYM/
 .DS_Store
 core/build/
 tools/build/
+# local agent notes (lab addresses, build-server details): not published
+CLAUDE.md

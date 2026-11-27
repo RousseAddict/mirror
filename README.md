@@ -144,12 +144,13 @@ guide, with more pictures, is [`mac/README.md`](mac/README.md).
 ## Install
 
 **The phone to control** needs a jailbreak (iOS 6 to 12) and **the full app**. **Your phone**
-needs only the app, and the Control-only build is enough.
+needs only the app, and the Control-only build is enough. Both are ready to download in
+[`build/ipa/`](build/ipa/), built from this version of the code.
 
 | File | What's in it | For |
 |---|---|---|
-| `mirror_ios6.ipa` | Control + This device + the host engine | phones that may be controlled (iOS 6 to 12; the 5s on iOS 12 runs it too) |
-| `mirror-client_ios6.ipa` | Control only, no host engine at all | phones that must never be controlled |
+| [`mirror_ios6.ipa`](build/ipa/mirror_ios6.ipa) | Control + This device + the host engine | phones that may be controlled (iOS 6 to 12; the 5s on iOS 12 runs it too) |
+| [`mirror-client_ios6.ipa`](build/ipa/mirror-client_ios6.ipa) | Control only, no host engine at all | phones that must never be controlled |
 
 1. Install the IPA the way your jailbreak installs unsigned apps (AppSync Unified with Filza, or
    `ipainstaller` over SSH).
@@ -243,8 +244,9 @@ decision log, [`docs/decisions.md`](docs/decisions.md).
 
 The iOS parts build on a Mac with **Xcode 13.2.1**, the **Swift 5.6.3** toolchain (to compile)
 and the **Swift 5.1.5** runtime (shipped in the IPA so it runs on iOS 6), plus OpenSSL 3 built for
-iOS. Here, that Mac is a build server driven over SSH by `build.sh`; [`CLAUDE.md`](CLAUDE.md)
-has the details.
+iOS. Here, that Mac is a build server driven over SSH by `build.sh`. The steps themselves are in
+[`scripts/build-native.sh`](scripts/build-native.sh) and [`scripts/build-app.sh`](scripts/build-app.sh)
+(compile, swap in the 5.1.5 runtime, set the minimum to iOS 6, ad-hoc sign, package).
 
 ```sh
 ./build.sh native host     # C parts for iOS: libmirror, mirrord, mirrorctl, the agent
